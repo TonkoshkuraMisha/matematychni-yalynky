@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Математичні ялинки</title>
+<meta name="claude:search" content="Інтерактивна новорічна сцена: 20 ялинок, побудованих із формул Піфагора, Фібоначчі, Мандельброта, Тюрінга та інших, і велика різдвяна ялинка. Кожна вмикається власною кнопкою, виростає, рухається за своєю формулою і має власну мелодію; можна засвітити всі разом або наблизити одну. Нічне небо, сніг, сяйво. Mathematical Christmas trees, math art, generative animation with sound.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0A0F26">
+<meta name="apple-mobile-web-app-title" content="Ялинки">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;600&family=Forum&family=STIX+Two+Text&display=swap">
+<style>
+:root{color-scheme:dark;--night:#0A0F26;--field:#141B3E;--line:#34407C;--ink:#FFF4D6;--soft:#BCC7EC;--gold:#F6C453}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--night);color:var(--soft);font:16px/1.35 "Fira Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;display:grid;grid-template-columns:clamp(292px,27vw,372px) minmax(0,1fr);-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1{margin:0;color:var(--ink);font:400 30px/1.05 Forum,Constantia,Georgia,serif}
+p{margin:0}
+
+#panel{display:flex;flex-direction:column;gap:10px;padding:14px;min-height:0}
+#head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#head>div{flex:1 1 100%}
+#tools{display:flex;gap:8px;align-items:center}
+#tools button,#sets button{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:#E6EBFF}
+#tools button{flex:none;width:44px;padding:0;display:grid;place-items:center}
+#tools button[aria-pressed=false]{color:#8590BF}
+#tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on,#motion[aria-pressed=true] .play,#motion[aria-pressed=false] .hold{display:none}
+#volume{flex:1;height:44px;accent-color:var(--gold);margin:0}
+#sets{display:flex;gap:8px}
+#sets button{flex:1;padding:0 8px}
+#sets button:disabled{color:#7A85B4;cursor:default}
+@media(hover:hover){#tools button:hover,#sets button:not(:disabled):hover{background:#26316B}.tree:hover{border-color:#6B79C2}}
+
+#trees{flex:1;min-height:0;overflow-y:auto;display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(84px,1fr);padding:3px;margin:-3px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.tree{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:3px 2px 4px;border:1.5px solid #2A3468;border-radius:10px;background:linear-gradient(#0F1531,#131A3B);color:#B3BEE6;font-size:14px;line-height:18px;overflow:hidden}
+.tree img{flex:1;min-height:0;max-width:100%;object-fit:contain;filter:grayscale(.72) brightness(.62)}
+.tree span{white-space:nowrap}
+.tree[aria-pressed=true]{background:linear-gradient(#2B2F63,#5A4064);border-color:var(--gold);color:var(--ink);font-weight:600}
+.tree[aria-pressed=true] img{filter:none}
+
+#stage{position:relative;overflow:hidden;background:linear-gradient(#060A1D,#0D1638 45%,#232B5E 78%,#5A4672 93%,#8A5E78)}
+#stage>canvas{position:absolute;inset:0;width:100%;height:100%}
+.cell{position:absolute;left:0;top:0;padding:0;border:0;background:none;opacity:0;text-align:center;transition:opacity .35s,transform .45s cubic-bezier(.3,.8,.3,1),width .45s cubic-bezier(.3,.8,.3,1);cursor:default}
+.cell.in{opacity:1}
+.cell.zoom{cursor:zoom-in}.cell.back{cursor:zoom-out}
+.cell .art{position:relative;display:block;aspect-ratio:1}
+.cell .art canvas{position:absolute;left:-3.75%;top:-13%;width:107.5%;pointer-events:none}
+.cell .wait{position:absolute;inset:45% 0 auto;color:var(--soft)}
+.cell.ready .wait{display:none}
+.cell b,.cell i,.cell small{display:block;font-weight:400;font-style:normal;margin:0 -12%}
+.cell b{color:var(--ink);font-family:Forum,Constantia,Georgia,serif;letter-spacing:.07em;text-transform:uppercase;line-height:1.2;white-space:nowrap;text-shadow:0 1px 6px #0A0F26}
+.cell i{font-family:"STIX Two Text",Cambria,"Times New Roman",serif;color:#D3DCFA;line-height:1.4;white-space:nowrap;text-shadow:0 1px 5px #0A0F26}
+.cell sup,.cell sub{font-size:.68em;line-height:0}
+.cell .wave{display:block;margin:0 auto;width:62%}
+.cell small{margin:4px auto 0;color:#D3DCFA;font-size:16px;line-height:1.3;text-wrap:balance;text-shadow:0 1px 5px #0A0F26}
+.cell .hide{display:none}
+#hello{position:absolute;inset:30% 8% auto;text-align:center;color:var(--soft);font-size:18px}
+#hello strong{display:block;margin-bottom:10px;color:var(--ink);font:400 clamp(30px,5vw,52px)/1.05 Forum,Constantia,Georgia,serif}
+[hidden]{display:none!important}
+
+/* Телефон сторч і вузьке вікно: сцена вгорі, кнопки внизу під великим пальцем. */
+@media(max-aspect-ratio:1/1){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,56fr) minmax(0,44fr)}
+ #stage{order:-1}
+ #panel{padding:10px 12px;gap:8px}
+ #head{flex-wrap:nowrap}#head>div:first-child{flex:1 1 0}#head>#tools{flex:none}
+ h1{font-size:clamp(20px,5.5vw,28px)}
+ #trees{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));grid-auto-rows:minmax(86px,auto)}
+}
+@media(max-aspect-ratio:1/1) and (max-width:620px){#volume{display:none}#status{font-size:15px;line-height:1.2}}
+@media(min-aspect-ratio:1/1) and (max-height:480px){#panel{overflow-y:auto}#trees{overflow:visible;flex:none}h1{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}}
+</style>
+</head>
+<body>
+<section id="panel" aria-label="Кнопки ялинок">
+ <div id="head">
+  <div><h1>Математичні ялинки</h1><p id="status" role="status"></p></div>
+  <div id="tools">
+   <button id="sound" type="button" aria-pressed="true" aria-label="Звук" title="Звук"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+   <input id="volume" type="range" min="0" max="100" value="55" aria-label="Гучність" title="Гучність">
+   <button id="motion" type="button" aria-pressed="true" aria-label="Рух" title="Рух"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="hold" d="M9 6v12M15 6v12"/><path class="play" d="M8 5.5v13l10-6.5z"/></svg></button>
+   <button id="full" type="button" aria-label="На весь екран" title="На весь екран" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+ </div>
+ <div id="sets"><button id="allOn" type="button">Увімкнути всі</button><button id="allOff" type="button">Вимкнути всі</button></div>
+ <div id="trees"></div>
+</section>
+<main id="stage" aria-label="Сцена з увімкненими ялинками">
+ <canvas id="sky" aria-hidden="true"></canvas><canvas id="snow" aria-hidden="true"></canvas>
+ <p id="hello" hidden><strong>Засвітіть першу ялинку</strong>У кожної своя кнопка. Можна вмикати скільки завгодно водночас.</p>
+</main>
+<script>
+'use strict';
+{
+const {sin, cos, abs, sqrt, hypot, exp, log, min, max, floor, ceil, round, atan2, PI} = Math;
+const TAU = PI * 2, PHI = (1 + sqrt(5)) / 2, GOLDEN_ANGLE = TAU * (1 - 1 / PHI);   // 137.508°
+const BUILD = 2.8;                                       // секунд, поки ялинка «виростає»
+const GOLD = '#F6C453', CORAL = '#FF8A65', BERRY = '#E5405E', EMERALD = '#3CCB8A', TEAL = '#2FB7A8',
+      ICE = '#CFEFFF', SKY = '#4FB3F6', VIOLET = '#A77BF3', WHITE = '#FFFFFF';
+
+// ───────────────────────────── Дрібні помічники ─────────────────────────────
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const stage = (b, from, to) => ease((b - from) / (to - from));       // частка етапу в загальному поступі b
+const mix = (a, b, k) => a + (b - a) * k;
+const mod = (a, n) => ((a % n) + n) % n;
+const decimal = (v, n) => v.toFixed(n).replace('.', ',');
+const list = (n, f) => Array.from({length: n}, (_, i) => f(i));
+
+// Колір: '#RRGGBB' або [r, g, b]; css() робить із нього рядок для полотна.
+const parsed = {};
+const rgb = v => typeof v !== 'string' ? v : parsed[v] ||= [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
+const css = (v, a = 1) => { const [r, g, b] = rgb(v); return `rgba(${r | 0},${g | 0},${b | 0},${clamp(a).toFixed(3)})`; };
+const tint = (v, w, k) => { const a = rgb(v), b = rgb(w); k = clamp(k); return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]; };
+const blend = (v, w, k, a = 1) => css(tint(v, w, k), a);
+const ramp = (stops, k) => { k = clamp(k) * (stops.length - 1); const i = min(k | 0, stops.length - 2); return tint(stops[i], stops[i + 1], k - i); };
+const hsv = (h, s, v) => { const f = n => { const k = (n + h * 6) % 6; return 255 * (v - v * s * max(0, min(k, 4 - k, 1))); }; return css([f(5), f(3), f(1)]); };
+
+// Однакова «випадковість» щоразу: ялинки не змінюються між відвідинами.
+const dice = seed => () => {
+  seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+const normal = rnd => sqrt(-2 * log(1 - rnd())) * cos(TAU * rnd());
+
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+// Телефон може стерти відеопам'ять, коли сторінка йде у фон. Те, що малюється один раз, тримаємо у звичайній
+// пам'яті (solid) або як картинку (still): воно переживе повернення.
+const solid = k => k.getContext('2d', {willReadFrequently: true});
+const still = k => Object.assign(new Image(), {src: k.toDataURL()});
+const stops = (g, list) => { for (const [at, tone] of list) g.addColorStop(at, tone); return g; };
+const linear = (c, x0, y0, x1, y1, ...s) => stops(c.createLinearGradient(x0, y0, x1, y1), s);
+const radial = (c, x, y, r, ...s) => stops(c.createRadialGradient(x, y, 0, x, y, max(r, .01)), s);
+const pen = (c, style, width, cap = 'butt') => { c.strokeStyle = style; c.lineWidth = width; c.lineCap = cap; };
+const stroke = (c, style, width, cap) => { pen(c, style, width, cap); c.stroke(); };
+const line = (c, x0, y0, x1, y1) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+const disc = (c, x, y, r) => { c.beginPath(); c.arc(x, y, max(r, 0), 0, TAU); };
+/** Ламана з плоского масиву [x0, y0, x1, y1, …], точки від i до j. */
+const trace = (c, p, i = 0, j = p.length / 2, close = false) => {
+  c.beginPath();
+  c.moveTo(p[2 * i], p[2 * i + 1]);
+  for (let k = i + 1; k < j; k++) c.lineTo(p[2 * k], p[2 * k + 1]);
+  if (close) c.closePath();
+};
+
+// Спрайти: сяйво та скляні кульки. Індекс кольору = номер у списку.
+const HUES = [GOLD, BERRY, EMERALD, SKY, WHITE, CORAL, TEAL, VIOLET, '#23614A'];
+const [K_GOLD, K_RED, K_GREEN, K_BLUE, K_WHITE, K_CORAL, K_TEAL, K_VIOLET, K_DARK] = HUES.keys();
+const S = 64;
+const glows = HUES.map(hue => {
+  const k = canvas(S, S), c = solid(k);
+  c.fillStyle = radial(c, S / 2, S / 2, S / 2, ...[[0, .85, 1], [.12, .5, .95], [.3, 0, .42], [.6, 0, .1], [1, 0, 0]]
+    .map(([at, pale, a]) => [at, blend(hue, WHITE, pale, a)]));
+  c.fillRect(0, 0, S, S);
+  return still(k);
+});
+const orbs = HUES.map(hue => {
+  const k = canvas(S, S), c = solid(k), m = S / 2, r = m - 2;
+  c.fillStyle = stops(c.createRadialGradient(m - r * .35, m - r * .42, 0, m, m, r),
+    [[0, blend(hue, WHITE, .85)], [.22, blend(hue, WHITE, .25)], [.62, hue], [1, blend(hue, '#050A18', .68)]]);
+  disc(c, m, m, r); c.fill();
+  c.fillStyle = css(WHITE, .16);
+  c.beginPath(); c.ellipse(m + r * .25, m + r * .55, r * .42, r * .2, 0, 0, TAU); c.fill();
+  return still(k);
+});
+const sprite = (c, image, x, y, r, a) => {
+  if (r <= .05 || a <= .004) return;
+  c.globalAlpha = a < 1 ? a : 1;
+  c.drawImage(image, x - r, y - r, 2 * r, 2 * r);
+};
+const glow = (c, x, y, r, a = 1, hue = 0) => {
+  c.globalCompositeOperation = 'lighter';
+  sprite(c, glows[hue], x, y, r, a);
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+};
+const ball = (c, x, y, r, a = 1, hue = 0) => { sprite(c, orbs[hue], x, y, r, a); c.globalAlpha = 1; };
+
+// Силует ялинки: ним користуються Фур’є, Ріман, Вороний, Гільберт, Пенроуз і Тюрінг.
+const FIR = (() => {
+  const right = [[0, -148], [50, -86], [31, -90], [90, -24], [60, -30], [130, 44], [92, 38], [174, 130]];
+  const base = list(24, i => { const s = (i + 1) / 25; return [174 * ((1 - s) ** 2 - s * s), 130 * ((1 - s) ** 2 + s * s) + 316 * s * (1 - s)]; });
+  return [...right, ...base, ...right.slice(1).reverse().map(([x, y]) => [-x, y])];
+})();
+const FIR_PATH = new Path2D('M' + FIR.map(p => p.join()).join('L') + 'Z');
+const outline = (c, style, width) => { pen(c, style, width); c.lineJoin = 'round'; c.stroke(FIR_PATH); c.lineJoin = 'miter'; };
+const inFir = (c, draw) => { c.save(); c.clip(FIR_PATH); draw(); c.restore(); };
+
+const drawStar = (c, x, y, r, power, t) => {
+  if (power <= 0) return;
+  glow(c, x, y, r * 2.3 * (1 + .07 * sin(t * 2.6)) * power, .7 * power, K_GOLD);
+  c.save();
+  c.translate(x, y); c.rotate(4 * sin(t * .9) * PI / 180); c.scale(r * power, r * power);
+  const tip = i => { const q = i % 2 ? .44 : 1; return [sin(i * TAU / 10) * q, -cos(i * TAU / 10) * q]; };
+  for (let i = 0; i < 10; i++) {
+    const light = .5 + .5 * cos((i + .5) * TAU / 10 + .9);
+    c.fillStyle = blend(i % 2 ? '#B9720F' : '#E39A1E', '#FFF3C4', light * (i % 2 ? .65 : .95));
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(...tip(i)); c.lineTo(...tip(i + 1)); c.closePath(); c.fill();
+  }
+  c.restore();
+};
+const drawTrunk = (c, top, bottom) => {
+  c.fillStyle = linear(c, -11, 0, 11, 0, [0, '#2C1810'], [.35, '#8A5A36'], [.6, '#6B4226'], [1, '#20110B']);
+  trace(c, [-9, top, 9, top, 11, bottom, -11, bottom], 0, 4, true); c.fill();
+};
+
+// ───────────────────────────────── Ялинки ───────────────────────────────────
+// Кожна малює себе в квадраті 400×400 із центром у (0, 0), вісь y донизу.
+// t: секунди від увімкнення, b: поступ «виростання» від 0 до 1.
+// prepare() може бути генератором: тоді важка робота ділиться на шматки між кадрами.
+// score(): ноти циклу [час у кроках 0…64, ступінь, секунди, гучність, голос].
+const TREES = [];
+const tree = o => TREES.push({light: GOLD, star: [0, -160, 17], trunk: [138, 172], prepare() {}, caption() { return this.formula; }, ...o});
+const BAR = '&ensp;|&ensp;';
+
+tree({
+  name: 'Піфагор',
+  about: 'На кожному квадраті стоїть прямокутний трикутник, на його катетах — менші квадрати.',
+  light: EMERALD, trunk: null, alpha: 45,
+  tones: ['#6B4226', '#564829', '#2F5A3A', '#1E6B47', '#1F8254', '#259763', '#33AC74', '#4BC088', '#6FD29F', '#9BE3BC', '#C9F2D8'],
+  caption() { return `a² + b² = c²${BAR}<em>α</em> = ${decimal(this.alpha, 1)}°`; },
+  prepare() { this.now = new Float64Array(8192); this.next = new Float64Array(8192); },
+  paint(c, t, b) {
+    this.alpha = 45 + 8 * sin(t * .6);
+    const a = this.alpha * PI / 180, deep = 11;
+    const lx = cos(a) * cos(a), ly = cos(a) * sin(a), rx = sin(a) * cos(a - PI / 2), ry = sin(a) * sin(a - PI / 2);
+    let {now, next} = this, n = 1, level = 0;
+    now.set([-27, -172, 54, 0]);                         // точка й вектор основи, вісь y догори
+    for (; level < deep; level++) {
+      const grow = ease(b * (deep + 1) - level);
+      if (grow <= 0) break;
+      const tall = grow * (level ? 1 : 1.5);
+      c.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = now[4 * i], y = now[4 * i + 1], wx = now[4 * i + 2], wy = now[4 * i + 3], hx = -wy * tall, hy = wx * tall;
+        c.moveTo(x, -y); c.lineTo(x + wx, -y - wy); c.lineTo(x + wx + hx, -y - wy - hy); c.lineTo(x + hx, -y - hy); c.closePath();
+        const ax = wx * lx - wy * ly, ay = wx * ly + wy * lx;
+        next.set([x + hx, y + hy, ax, ay, x + hx + ax, y + hy + ay, wx * rx - wy * ry, wx * ry + wy * rx], 8 * i);
+      }
+      c.fillStyle = this.tones[level]; c.fill();
+      if (level < 8) stroke(c, blend(this.tones[level], '#EFFFF2', .32), .8);
+      n *= 2; [now, next] = [next, now];
+    }
+    if (level === deep) for (let i = 0, j = 0; i < n; i += 13, j++) {
+      const twinkle = .35 + .65 * sin(t * 2.2 + i * 1.7) ** 2;
+      glow(c, now[4 * i], -now[4 * i + 1], 8, twinkle * stage(b, .85, 1), [K_GOLD, K_RED, K_WHITE, K_GOLD, K_CORAL][j % 5]);
+    }
+    let top = -1e9;
+    for (let i = 0; i < n; i++) top = max(top, now[4 * i + 1]);
+    this.star = [0, -top - 26, 17];
+  },
+  score: () => list(16, i => [i * 4, [0, 3, 5, 8, 10, 8, 5, 3][i % 8], 1.6, i % 4 ? .5 : .8, 'pluck']),   // квінти й октави, 3:2 і 2:1
+});
+
+tree({
+  name: 'Фібоначчі', formula: `<em>θ</em><sub>n</sub> = <em>n</em> · 137,508°${BAR}340 кульок`, light: EMERALD,
+  about: 'Кожна кулька повернута на золотий кут, тож вони самі шикуються у 8, 13 і 21 спіраль.',
+  prepare() {
+    this.dots = list(340, n => ({n, u: sqrt((n + .7) / 340), a: n * GOLDEN_ANGLE,
+      hue: n % 34 === 9 ? K_BLUE : n % 13 === 6 ? K_RED : n % 21 === 4 ? K_GOLD : K_GREEN}));
+  },
+  paint(c, t, b) {
+    const family = [8, 13, 21][(t / 4 | 0) % 3], beat = (t * 5 | 0) % family;
+    for (const d of this.dots) d.z = sin(d.a + t * .45);
+    const row = this.dots.sort((p, q) => p.z - q.z), lit = [];
+    for (const d of row) {
+      const pop = clamp(b * 1.25 * 340 / 24 - d.n / 24);
+      d.x = 158 * d.u * cos(d.a + t * .45); d.y = -140 + 268 * d.u + d.z * 158 * d.u * .13;
+      d.r = (4.4 + 5.2 * d.u) * (.86 + .14 * d.z) * pop;
+      ball(c, d.x, d.y, d.r, .38 + .31 * (d.z + 1), d.hue);
+      if (d.n % family === beat && d.z > -.1 && pop > .9) lit.push(d);      // вогник біжить уздовж спіралей
+    }
+    for (const d of lit) glow(c, d.x, d.y, d.r * 3, .75 * (d.z + .1), d.hue);
+  },
+  score() {                                              // момент = дробова частина n·φ, висота = Fₙ mod 10
+    let a = 1, b = 1;
+    return list(24, i => { const note = [round((i + 1) * PHI % 1 * 64), a % 10 + 3, 1.2, .55, 'glass']; [a, b] = [b, a + b]; return note; });
+  },
+});
+
+tree({
+  name: 'Евклід', formula: `<em>r</em> = <em>A</em> / <em>s</em>${BAR}5 вписаних кіл`, light: CORAL,
+  about: 'Циркуль і лінійка: у кожен рівнобедрений трикутник вписано коло радіуса r = A / s.',
+  tones: ['#7FA8FF', SKY, '#35D0BA', GOLD, '#FF6B6B'],
+  tiers: list(5, i => [-140 + 38 * i, -70 + 52 * i, 56 + 28 * i]),
+  paint(c, t, b) {
+    this.tiers.forEach(([apex, base, w], i) => {         // допоміжні дуги циркуля
+      const big = (w * w + (base - apex) ** 2) / (2 * (base - apex)), fade = stage(b, .1 + i * .1, .5 + i * .1);
+      pen(c, css('#C9D6FF', .2 * fade), .9);
+      for (let part = 0; part < 3; part++) {
+        const from = -(t * (i % 2 ? 14 : -11) + i * 50 + part * 120) * PI / 180;
+        c.beginPath(); c.arc(0, apex + big, big, from, from - 74 * PI / 180 * fade, true); c.stroke();
+      }
+    });
+    this.tiers.forEach(([apex, base, w], i) => {
+      const k = stage(b, i * .12, i * .12 + .4), tone = this.tones[i];
+      if (k <= 0) return;
+      trace(c, [0, apex, w, base, -w, base], 0, 3, true);
+      c.fillStyle = linear(c, 0, apex, 0, base, [0, css(tone, .12 * k)], [1, css(tone, .38 * k)]); c.fill();
+      const side = hypot(w, base - apex), whole = 2 * side + 2 * w;
+      c.setLineDash([whole * k, whole]);                 // контур креслиться поступово
+      stroke(c, css(tone, .22), 7); stroke(c, blend(tone, WHITE, .25), 2.2);
+      c.setLineDash([]);
+    });
+    pen(c, css(GOLD, .5 * b), .8); line(c, 0, -140, 0, 138);
+    this.tiers.forEach(([apex, base, w], i) => {
+      const r = w * (base - apex) / (w + hypot(w, base - apex)) * stage(b, .3 + i * .1, .62 + i * .08);     // r = A / s
+      if (r <= 0) return;
+      const y = base - r, pulse = .5 + .5 * sin(t * 2.4 - i * .9), turn = t * 1.1 + i;
+      disc(c, 0, y, r);
+      c.fillStyle = radial(c, 0, y - r * .2, r * 1.2, [0, css('#FFF0C0', .3 + .4 * pulse)], [.5, css(GOLD, .2 + .22 * pulse)], [1, css('#E08A1E', .14)]);
+      c.fill(); stroke(c, css('#FFE5A3', .9), 1.3);
+      const x = r * cos(turn), yy = y + r * sin(turn);
+      pen(c, css(WHITE, .75), .9); line(c, 0, y, x, yy);
+      glow(c, 0, y, r * 1.5, .2 * pulse, K_GOLD); glow(c, x, yy, 6, .9, K_WHITE);
+    });
+  },
+  score: () => list(20, n => { const bar = n / 5 | 0, i = n % 5; return [bar * 16 + (i * 16 / 5 | 0), [0, 2, 4, 5, 7][i] + bar % 2, 1.3, .6, 'pluck']; }),   // ритм Евкліда E(5, 16)
+});
+
+/** Закон Снелла у векторній формі; null — повне внутрішнє відбиття. */
+const refract = ([dx, dy], [nx, ny], ratio) => {
+  const c = -(dx * nx + dy * ny), s2 = ratio * ratio * (1 - c * c);
+  if (s2 > 1) return null;
+  const k = ratio * c - sqrt(1 - s2);
+  return [ratio * dx + k * nx, ratio * dy + k * ny];
+};
+
+tree({
+  name: 'Ньютон', formula: `<em>n</em>₁ sin <em>θ</em>₁ = <em>n</em>₂ sin <em>θ</em>₂${BAR}6 барв`, light: SKY,
+  about: 'Крижана призма розкладає промінь за законом Снелла, а яблуко літає за Кеплером.',
+  tiers: [[-142, -58, 62], [-88, 32, 106], [-26, 138, 158]],
+  bands: ['#FF4D5A', '#FF9A3D', '#FFE05A', '#4BE08A', '#4FA8FF', '#A97BFF'],
+  apple(c, x, y, r) {
+    ball(c, x, y, r, 1, K_RED);
+    pen(c, '#6B4226', r * .18, 'round'); line(c, x, y - r * .8, x + r * .2, y - r * 1.35);
+    c.fillStyle = EMERALD; c.beginPath(); c.moveTo(x + r * .15, y - r * 1.05);
+    c.quadraticCurveTo(x + r * .6, y - r * 1.7, x + r * 1.1, y - r * 1.2);
+    c.quadraticCurveTo(x + r * .6, y - r * .9, x + r * .15, y - r * 1.05); c.fill();
+  },
+  paint(c, t, b) {
+    const ecc = .42, axis = 122, flat = sqrt(1 - ecc * ecc), mean = t * .95;
+    let e = mean;                                        // рівняння Кеплера розв'язуємо методом Ньютона
+    for (let i = 0; i < 6; i++) e -= (e - ecc * sin(e) - mean) / (1 - ecc * cos(e));
+    const depth = flat * sin(e), x = -axis * (cos(e) - ecc) - 12, y = 22 + 46 * depth, r = 9.5 + 2.5 * depth, k = stage(b, .7, 1);
+    c.beginPath(); c.ellipse(axis * ecc - 12, 22, axis, 46 * flat, 0, 0, TAU); stroke(c, css('#FFB3B3', .22 * k), .9);
+    if (depth < 0 && k > 0) this.apple(c, x, y, r * k);
+
+    this.tiers.forEach(([apex, base, w], i) => {
+      const g = stage(b, i * .15, i * .15 + .4), low = mix(apex, base, g);
+      if (g <= 0) return;
+      trace(c, [0, apex, w * g, low, w * .12 * g, low], 0, 3, true);
+      const facet = [0, apex, w * g, low, -w * g, low];
+      trace(c, facet, 0, 3, true);
+      c.fillStyle = linear(c, -w, base, w * .6, apex, [0, css(SKY, .3)], [.4, css(ICE, .62)], [.52, css(WHITE, .72)], [.6, css(SKY, .34)], [1, css('#3B7DD8', .4)]);
+      c.fill();
+      trace(c, [0, apex, w * g, low, w * .12 * g, low], 0, 3, true); c.fillStyle = css('#0D2C66', .3); c.fill();
+      trace(c, facet, 0, 3, true); stroke(c, css('#EAF7FF', .92), 1.8);
+    });
+
+    const beam = stage(b, .5, .75);
+    if (beam > 0) {
+      const [apex, base, w] = this.tiers[1], h = base - apex, side = hypot(w, h);
+      const into = [-h / side, -w / side], out = [h / side, -w / side];      // зовнішні нормалі граней
+      const s = .5 + .07 * sin(t * .7), hit = [-w * s, apex + h * s], tilt = -(18 + 3 * sin(t * .5)) * PI / 180;
+      const d = [cos(tilt), sin(tilt)], from = [-200, hit[1] - (hit[0] + 200) * Math.tan(tilt)];
+      c.globalCompositeOperation = 'lighter';
+      for (const [width, a] of [[13, .1], [6, .25], [2.4, .95]]) {
+        pen(c, linear(c, -200, 0, -110, 0, [0, css(WHITE, 0)], [1, css(WHITE, a)]), width);
+        line(c, ...from, mix(from[0], hit[0], beam), mix(from[1], hit[1], beam));
+      }
+      const spread = stage(b, .72, 1);
+      this.bands.forEach((tone, i) => {
+        const n = 1.235 + .028 * i, inside = refract(d, into, 1 / n);        // дисперсія льоду, підсилена
+        const q = (hit[0] * inside[1] - (hit[1] - apex) * inside[0]) / (w * inside[1] - h * inside[0]);
+        const lx = w * q, ly = apex + h * q;             // точка на правій грані
+        pen(c, css(tone, .5 * spread), 1.3); line(c, ...hit, lx, ly);
+        const away = refract(inside, [-out[0], -out[1]], n);
+        if (!away || spread <= 0) return;
+        const reach = (200 - lx) * spread / away[0], nx = -away[1], ny = away[0], ex = lx + away[0] * reach, ey = ly + away[1] * reach;
+        trace(c, [lx + nx * 2, ly + ny * 2, ex + nx * 6, ey + ny * 6, ex - nx * 6, ey - ny * 6, lx - nx * 2, ly - ny * 2], 0, 4, true);
+        c.fillStyle = linear(c, lx, ly, 200, ey, [0, css(tone, .95)], [.55, css(tone, .7)], [1, css(tone, 0)]); c.fill();
+      });
+      c.globalCompositeOperation = 'source-over';
+      glow(c, hit[0], hit[1], 16 * beam, .9, K_WHITE);
+    }
+    if (depth >= 0 && k > 0) this.apple(c, x, y, r * k);
+  },
+  score: () => list(14, n => {                           // шість барв падають дедалі швидше, s = gt²/2
+    const phrase = n / 7 | 0, i = n % 7;
+    return i < 6 ? [phrase * 32 + 26 * sqrt(i / 5), 12 - 2 * i + phrase, 1.4, .6, 'glass'] : [phrase * 32 + 28, 0, 1.5, .9, 'pluck'];
+  }),
+});
+
+tree({
+  name: 'Ейлер', light: '#FF9A3D', angle: 0, turns: 9,
+  about: 'Дві комплексні експоненти намотуються на вісь: тінь спіралі збоку — чистий косинус.',
+  caption() { return `<em>e</em><sup><em>iθ</em></sup> = cos <em>θ</em> + <em>i</em> sin <em>θ</em>${BAR}<em>θ</em> = ${decimal(this.angle % TAU, 2)} рад`; },
+  paint(c, t, b) {
+    this.angle = t * 1.25;
+    const n = 48 * this.turns, count = max(3, n * ease(b) | 0), runs = [];
+    [SKY, '#FF9A3D'].forEach((tone, strand) => {
+      const p = new Float32Array(2 * count), front = [];
+      for (let i = 0; i < count; i++) {
+        const s = i / (n - 1), a = s * this.turns * TAU + this.angle + strand * PI, r = 7 + 150 * s;
+        p[2 * i] = r * cos(a); p[2 * i + 1] = -138 + 268 * s + sin(a) * r * .1; front.push(sin(a) > 0);
+      }
+      for (let i = 0; i < count;) {
+        let j = i; while (j < count && front[j] === front[i]) j++;
+        runs.push({front: front[i], s: i / n, tone, p, i, j: min(j + 1, count)});
+        i = j;
+      }
+    });
+    runs.sort((p, q) => p.front - q.front || p.s - q.s);
+    let pole = false;
+    for (const {front, s, tone, p, i, j} of runs) {
+      if (front && !pole) { pole = true; pen(c, linear(c, -3, 0, 3, 0, [0, '#8A5A36'], [1, '#2C1810']), 5, 'round'); line(c, 0, -142, .01, 150); }
+      if (j - i < 2) continue;
+      const width = 5 + 5.5 * s;
+      trace(c, p, i, j);
+      if (!front) { stroke(c, blend(tone, '#0A1230', .58), width * .85, 'round'); continue; }
+      stroke(c, '#0B1230', width + 3); stroke(c, tone, width, 'round');
+      c.translate(0, -width * .2); trace(c, p, i, j); stroke(c, blend(tone, WHITE, .55), width * .24); c.translate(0, width * .2);
+    }
+    for (let i = 0; i < 18; i++) {
+      const s = (i % 9 / 9 + t * .035) % 1, a = s * this.turns * TAU + this.angle + (i / 9 | 0) * PI, r = 7 + 150 * s;
+      if (s < ease(b) && sin(a) > -.1) glow(c, r * cos(a), -138 + 268 * s + sin(a) * r * .1, 13, .95, K_WHITE);
+    }
+  },
+  score() {                                              // два голоси: косинус і синус
+    const notes = [];
+    for (let i = 0; i < 32; i++) {
+      notes.push([i * 2, round(6 + 4 * cos(TAU * i / 16)), .8, .42, 'pluck']);
+      if (i % 2) notes.push([i * 2 + 1, round(6 + 4 * sin(TAU * i / 16)), .8, .34, 'glass']);
+    }
+    return notes;
+  },
+});
+
+tree({
+  name: 'Гаусс', light: EMERALD, trunk: [136, 170], sigma: .15,
+  about: 'Сімнадцять дзвонів нормального розподілу, а сніг падає за тим самим законом.',
+  caption() { return `<em>f</em>(<em>x</em>) = <em>e</em><sup>−<em>x</em>² / 2<em>σ</em>²</sup>${BAR}<em>σ</em> = ${decimal(this.sigma, 3)}`; },
+  prepare() {
+    const rnd = dice(1809);
+    this.flakes = list(130, () => ({x: normal(rnd), at: rnd(), speed: mix(.05, .11, rnd()), hue: [K_WHITE, K_GOLD, K_GREEN][rnd() * 3 | 0]}));
+  },
+  paint(c, t, b) {
+    this.sigma = .15 + .012 * sin(t * .8);
+    const p = new Float32Array(2 * 131);
+    for (let i = 0; i < 17; i++) {
+      const k = i / 16, grow = stage(b, k * .55, k * .55 + .4);
+      if (grow <= 0) break;
+      const level = mix(-86, 140, k), s = mix(15, 66, k ** .9) * (1 + .08 * sin(t * .8 + i * .3)), top = mix(54, 88, k) * grow;
+      for (let j = 0; j < 129; j++) { const x = -192 + 3 * j; p[2 * j] = x; p[2 * j + 1] = level - top * exp(-x * x / (2 * s * s)); }
+      p.set([192, level + 9, -192, level + 9], 258);
+      const tone = ramp(['#E9F29B', '#7FD18B', '#2FA37C', '#1B8272', '#136459'], k), wide = s => linear(c, -192, 0, 192, 0, ...s);
+      trace(c, p); c.fillStyle = wide([[0, 0], [.16, .25], [.38, .96], [.62, .96], [.84, .25], [1, 0]].map(([at, a]) => [at, blend(tone, '#04121C', .52, a)])); c.fill();
+      trace(c, p, 0, 129); stroke(c, wide([[0, 0], [.2, .55], [.5, 1], [.8, .55], [1, 0]].map(([at, a]) => [at, blend(tone, WHITE, .3, a * grow)])), 1.7);
+    }
+    const seen = .9 * stage(b, .7, 1);
+    if (seen > 0) for (const f of this.flakes) {
+      const fall = (f.at + t * f.speed) % 1;
+      glow(c, f.x * mix(7, 60, fall), -140 + 278 * fall, 4.5, seen * sqrt(sin(fall * PI)), f.hue);
+    }
+  },
+  score: () => [...list(17, i => { const loud = exp(-(((i - 8) / 4) ** 2) / 2); return [i * 3.8, 5 + round(5 * loud), 1.8, .12 + .6 * loud, 'glass']; }), [16, 0, 4, .5, 'pad']],
+});
+
+tree({
+  name: 'Фур’є', light: TEAL, harmonics: 60,
+  about: 'Контур ялинки малюють самі кола. Що більше гармонік, то гостріші гілки.',
+  caption() { return `<em>f</em>(<em>t</em>) = Σ <em>c</em><sub>n</sub> <em>e</em><sup><em>int</em></sup>${BAR}гармонік: ${this.harmonics}`; },
+  prepare() {
+    const N = 1024, loop = [...FIR, FIR[0]], at = [0];
+    for (let i = 1; i < loop.length; i++) at.push(at[i - 1] + hypot(loop[i][0] - loop[i - 1][0], loop[i][1] - loop[i - 1][1]));
+    const zx = new Float64Array(N), zy = new Float64Array(N), C = new Float64Array(N), Z = new Float64Array(N);
+    for (let i = 0, j = 1; i < N; i++) {                 // рівномірні точки контуру
+      const s = i / N * at.at(-1); while (at[j] < s) j++;
+      const k = (s - at[j - 1]) / (at[j] - at[j - 1]);
+      zx[i] = mix(loop[j - 1][0], loop[j][0], k); zy[i] = mix(loop[j - 1][1], loop[j][1], k);
+      C[i] = cos(TAU * i / N); Z[i] = sin(TAU * i / N);
+    }
+    const all = [];
+    for (let f = -160; f <= 160; f++) {                  // перетворення Фур'є, лише потрібні частоти
+      let x = 0, y = 0;
+      for (let i = 0; i < N; i++) { const q = mod(f * i, N); x += zx[i] * C[q] + zy[i] * Z[q]; y += zy[i] * C[q] - zx[i] * Z[q]; }
+      all.push({f, x: x / N, y: y / N, r: hypot(x, y) / N});
+    }
+    all.sort((p, q) => (q.f === 0) - (p.f === 0) || q.r - p.r);
+    this.c = all.slice(0, 101);
+    this.sums = [];                                      // часткові суми ряду, 600 точок кожна
+    let last = new Float32Array(1200);
+    for (const {f, x, y} of this.c) {
+      last = last.slice();
+      for (let i = 0; i < 600; i++) { const a = f * i / 599 * TAU, u = cos(a), v = sin(a); last[2 * i] += x * u - y * v; last[2 * i + 1] += x * v + y * u; }
+      this.sums.push(last);
+    }
+  },
+  paint(c, t, b) {
+    const n = 600, level = 100 ** mix(.22, 1, .5 - .5 * cos(t * TAU / 26 + 2.2)), k = level | 0;
+    this.harmonics = k;
+    const p = this.sums[k], q = this.sums[min(k + 1, 100)], curve = p.map((v, i) => mix(v, q[i], level - k));
+    const shown = b >= 1 ? n : max(2, n * ease(b) | 0), at = b < 1 ? ease(b) : t * .11 % 1;
+    trace(c, curve, 0, shown);
+    c.fillStyle = linear(c, 0, -150, 0, 150, [0, css(EMERALD, .16 * b)], [1, css(TEAL, .42 * b)]); c.fill();
+    for (const [few, scale] of [[2, .8], [5, .6], [11, .4]]) {               // ті самі ряди, обірвані раніше
+      const g = this.sums[min(few, k)], z = scale * ease(b);
+      c.beginPath(); for (let i = 0; i < n; i += 5) c.lineTo(g[2 * i] * z, g[2 * i + 1] * z + 26 * (1 - scale));
+      stroke(c, css('#9FF5D8', .34), 1.1);
+    }
+    trace(c, curve, 0, shown); stroke(c, blend(EMERALD, '#0E3B3A', .55), 4.6); stroke(c, '#7FF0C4', 1.8);
+    c.globalCompositeOperation = 'lighter';
+    const head = at * n | 0;
+    for (let i = 0; i < 130; i += 10) {
+      if (b < 1 && head - 130 + i < 0) continue;
+      c.beginPath(); for (let j = i; j <= i + 10; j++) { const m = mod(head - 130 + j, n); c.lineTo(curve[2 * m], curve[2 * m + 1]); }
+      stroke(c, css(GOLD, .7 * (i + 10) / 130), 1 + 3.2 * i / 130);
+    }
+    c.globalCompositeOperation = 'source-over';
+    const arms = [];
+    let x = 0, y = 0;
+    for (let i = 0; i <= k; i++) {
+      const h = this.c[i], a = h.f * at * TAU;
+      if (i && i < 36) { disc(c, x, y, h.r); stroke(c, css('#DDE8FF', mix(.6, .25, i / 36)), 1); }
+      x += h.x * cos(a) - h.y * sin(a); y += h.x * sin(a) + h.y * cos(a); arms.push(x, y);
+    }
+    trace(c, arms); stroke(c, css(WHITE, .85), 1.2);
+    const m = head % n;
+    glow(c, curve[2 * m], curve[2 * m + 1], 22, 1, K_GOLD); glow(c, curve[2 * m], curve[2 * m + 1], 9, 1, K_WHITE);
+  },
+  score: () => [...[1, 3, 5, 7, 9].map((k, i) => [i * 8, -5, 8 - i * .9, .75 / k, 'harmonic' + k]),        // непарні гармоніки одного тону
+    ...list(8, i => [i * 8, [5, 7, 8, 10][i % 4], 1.2, .35, 'glass'])],
+});
+
+// Коефіцієнти алгоритму Борвейна для ζ(s).
+const BORWEIN = (() => {
+  const n = 64, d = []; let term = 1 / n, sum = 0;
+  for (let i = 0; i <= n; i++) { sum += term; d.push(sum); term *= (n + i) * 4 * (n - i) / ((2 * i + 1) * (2 * i + 2)); }
+  return list(n, k => (k % 2 ? -1 : 1) * (d[k] / d[n] - 1));
+})();
+/** ζ(re + i·im) за сумою ряду [x, y]: −сума / (1 − 2^(1−s)). */
+const zetaEnd = (re, im, x, y) => {
+  const m = exp((1 - re) * Math.LN2), u = 1 - m * cos(im * Math.LN2), v = m * sin(im * Math.LN2), q = u * u + v * v;
+  return [-(x * u + y * v) / q, -(y * u - x * v) / q];
+};
+const zeta = (re, im) => {
+  let x = 0, y = 0;
+  BORWEIN.forEach((w, k) => { const l = log(k + 1), m = w * exp(-re * l); x += m * cos(im * l); y -= m * sin(im * l); });
+  return zetaEnd(re, im, x, y);
+};
+const ZEROS = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178, 40.918719, 43.327073, 48.005151, 49.773832];
+
+tree({
+  name: 'Ріман', formula: `<em>ζ</em>(½ + <em>iγ</em><sub>n</sub>) = 0${BAR}10 нулів`, light: VIOLET, low: 9, high: 53.5,
+  about: 'Хвилі — справжня фаза ζ(s). Стрічка |ζ(½ + it)| стискається в точку в кожному нулі.',
+  row(im) { return 134 - (im - this.low) / (this.high - this.low) * 274; },
+  *prepare() {
+    const w = 270, h = 240, logs = list(64, k => log(k + 1));
+    const size = BORWEIN.map((v, k) => Float64Array.from({length: w}, (_, i) => v * exp(-(.5 + (i / (w - 1) * 2 - 1) * 1.9) * logs[k])));
+    this.phase = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++) {
+      const im = max(.5, this.low + (134 + 160 - j / (h - 1) * 320) / 274 * (this.high - this.low));
+      const u = logs.map(l => cos(im * l)), v = logs.map(l => sin(im * l));
+      for (let i = 0; i < w; i++) {
+        let x = 0, y = 0;
+        for (let k = 0; k < 64; k++) { const m = size[k][i]; x += m * u[k]; y -= m * v[k]; }
+        const [zx, zy] = zetaEnd(.5 + (i / (w - 1) * 2 - 1) * 1.9, im, x, y);
+        this.phase[j * w + i] = mod(atan2(zy, zx) / TAU, 1) * 255.99;
+      }
+      if (j % 40 === 39) yield;
+    }
+    this.table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const k = i / 256, base = ramp(['#1B2C8F', '#3B2FA8', '#0F6E8C', '#137A6B', '#1B2C8F'], k), crest = clamp(1 - abs(k * 6 % 1 - .5) * 5.2);
+      const [r, g, b] = [.86, .42, .95].map((v, n) => min(255, base[n] * (.62 + .2 * sin(k * TAU)) + 255 * crest * v));
+      this.table[i] = 0xFF000000 | b << 16 | g << 8 | r;
+    }
+    this.image = canvas(w, h); this.pixels = new ImageData(w, h); this.words = new Uint32Array(this.pixels.data.buffer);
+    this.rail = list(520, i => { const im = mix(this.low, this.high, i / 519); return [hypot(...zeta(.5, im)) * 7.5, this.row(im)]; });
+  },
+  paint(c, t, b) {
+    const shift = 256 - (t * 22 | 0) % 256, {phase, table, words} = this;
+    for (let i = 0; i < phase.length; i++) words[i] = table[phase[i] + shift & 255];
+    solid(this.image).putImageData(this.pixels, 0, 0);
+    inFir(c, () => {
+      c.globalAlpha = ease(b * 1.6); c.drawImage(this.image, -180, -160, 360, 320); c.globalAlpha = 1;
+      c.fillStyle = linear(c, -170, 0, 170, 0, ...[[0, .5], [.35, .1], [.5, 0], [.65, .1], [1, .5]].map(([at, a]) => [at, css('#030617', a)]));
+      c.fillRect(-180, -160, 360, 320);
+    });
+    outline(c, blend('#8FA4FF', VIOLET, .4, .9 * ease(b * 1.6)), 2);
+    const n = max(2, 520 * stage(b, .3, .95) | 0);
+    c.beginPath();
+    for (let i = 0; i < n; i++) c.lineTo(...this.rail[i]);
+    for (let i = n - 1; i >= 0; i--) c.lineTo(-this.rail[i][0], this.rail[i][1]);
+    c.fillStyle = linear(c, -30, 0, 30, 0, ...[[0, .15], [.5, .75], [1, .15]].map(([at, a]) => [at, css('#FFE9A8', a)])); c.fill();
+    stroke(c, '#FFF3CC', 1.1);
+    ZEROS.forEach((im, i) => {
+      const scan = exp(-(((t * .22 % 1.3) * 10 - i) ** 2) * 1.2), on = clamp(b * 14 - 4 - i), y = this.row(im);
+      glow(c, 0, y, (15 + 15 * scan) * on, (.8 + .2 * scan) * on, K_GOLD); glow(c, 0, y, 7 * on, on, K_WHITE);
+    });
+  },
+  score() {                                              // удари в моменти нулів і тихі — у прості числа
+    return [...ZEROS.map((g, i) => [(g - this.low) / (this.high - this.low) * 64, i % 5, 2.4, .7, 'bell']),
+      ...[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61].map(p => [p, 15, .25, .16, 'glass'])];
+  },
+});
+
+const choose = (n, k) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return round(v); };
+
+tree({
+  name: 'Серпінський', formula: `<em>D</em> = log 3 / log 2 ≈ 1,585${BAR}глибина 6`,
+  about: 'Викидаємо середину трикутника знову й знову. Іскри грають у «гру хаосу».',
+  tones: ['#1E9E72', '#2FC08E', '#7FE3B4', '#FFE7A0', GOLD, '#FF9D5C', BERRY, '#FF9D5C', GOLD, '#7FE3B4', '#2FC08E', '#1E9E72'],
+  prepare() {
+    const top = [[0, -142], [166, 138], [-166, 138]], rnd = dice(3);
+    this.levels = [[top]];
+    for (let i = 0; i < 6; i++) this.levels.push(this.levels[i].flatMap(tri => tri.map(([ax, ay]) => tri.map(([x, y]) => [(x + ax) / 2, (y + ay) / 2]))));
+    let p = [0, 0];
+    this.chaos = list(6000, () => { const v = top[rnd() * 3 | 0]; return p = [(p[0] + v[0]) / 2, (p[1] + v[1]) / 2]; }).slice(20);
+  },
+  paint(c, t, b) {
+    const groups = this.tones.map(() => new Path2D());
+    for (const [p, q, r] of this.levels[min(b * 6.2 | 0, 6)]) {
+      const wave = hypot((p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3 + 140) / 300;
+      const g = groups[mod(wave * 1.6 - t * .16, 1) * 12 | 0];
+      g.moveTo(...p); g.lineTo(...q); g.lineTo(...r); g.closePath();
+    }
+    groups.forEach((g, i) => { c.fillStyle = css(this.tones[i], .82); c.fill(g); pen(c, blend(this.tones[i], WHITE, .35), .6); c.stroke(g); });
+    const head = (t * 55 | 0) % (this.chaos.length - 110), seen = stage(b, .8, 1);
+    for (let i = 0; i < 100; i++) { const a = (i / 99) ** 2 * seen; glow(c, ...this.chaos[head + i], 3 + 6 * a, a, (head + i) % 2 ? K_WHITE : K_GOLD); }
+  },
+  score() {                                              // рядки Паскаля за модулем 2: той самий трикутник
+    const notes = [];
+    for (let row = 0; row < 8; row++) for (let k = 0; k <= row; k++) if (choose(row, k) % 2) notes.push([row * 8 + k, 3 + row % 5 + k % 3, .7, .42, 'glass']);
+    return notes;
+  },
+});
+
+tree({
+  name: 'Кантор', formula: `<em>D</em> = log 2 / log 3 ≈ 0,631${BAR}7 ярусів`, light: CORAL,
+  about: 'Щоразу викидаємо середню третину. На сьомому ярусі лишається 64 вогники пилу.',
+  tones: ['#8EA6FF', SKY, '#35D0BA', EMERALD, GOLD, '#FF9A5C'],
+  prepare() {
+    let cuts = [[0, 1]];
+    this.tiers = [40, 84, 134, 186, 238, 290, 344].map(width => {
+      const row = cuts.map(([a, b]) => ({x: ((a + b) / 2 - .5) * width, half: (b - a) / 2 * width}));
+      cuts = cuts.flatMap(([a, b]) => [[a, a + (b - a) / 3], [b - (b - a) / 3, b]]);
+      return row;
+    });
+  },
+  paint(c, t, b) {
+    const top = -136, step = 40.5, tall = 25;
+    for (let i = 0; i < 6; i++) {                        // гілки від батька до двох нащадків
+      const k = stage(b, .1 + i * .13, .25 + i * .13), y0 = top + i * step + tall, y1 = top + (i + 1) * step;
+      c.beginPath();
+      this.tiers[i + 1].forEach((bar, j) => { const x = this.tiers[i][j >> 1].x; c.moveTo(x, y0); c.lineTo(mix(x, bar.x, k), mix(y0, y1, k)); });
+      stroke(c, css('#FFE2A6', .42 * k), .9);
+    }
+    for (let i = 0; i < 6; i++) {
+      const k = stage(b, i * .13, i * .13 + .2), y = top + i * step, tone = this.tones[i], pulse = exp(-((t * 1.6 % 9 - i) ** 2) * 1.4);
+      if (k <= 0) break;
+      c.beginPath();
+      for (const bar of this.tiers[i]) { const half = max(bar.half, 1.3) * k; c.rect(bar.x - half, y, 2 * half, tall); }
+      c.fillStyle = linear(c, 0, y, 0, y + tall, [0, blend(tone, WHITE, .55 + .4 * pulse)], [.18, blend(tone, WHITE, .5 * pulse)], [1, blend(tone, '#060B22', .55 - .4 * pulse)]);
+      c.fill(); stroke(c, blend(tone, WHITE, .5, .8), .7);
+      if (pulse > .05) for (const bar of this.tiers[i]) glow(c, bar.x, y + tall / 2, max(max(bar.half, 1.3) * k * 1.8, 12), .5 * pulse, K_GOLD);
+    }
+    const k = stage(b, .8, 1);
+    this.tiers[6].forEach(({x}, i) => {
+      const flick = .72 + .28 * sin(t * 7 + i * 2.4) * sin(t * 3.1 + i), y = top + 6 * step + 5;
+      glow(c, x, y, 8.5 * k, flick * k, K_GOLD); glow(c, x, y, 3.5 * k, k, K_WHITE);
+    });
+  },
+  score() {                                              // лише числа без одиниць у трійковому записі
+    return list(81, n => [n, list(4, i => (n / 3 ** i | 0) % 3)]).filter(([, d]) => !d.includes(1))
+      .map(([n, d]) => [n * 64 / 81, 2 + d.reduce((a, v) => a + v) / 2 * 2, .9, .5, 'pluck']);
+  },
+});
+
+tree({
+  name: 'Паскаль', light: BERRY, modulus: 2,
+  about: 'Кульки — остачі біноміальних коефіцієнтів. Модуль 2 дає трикутник Серпінського.',
+  looks: [K_GREEN, K_GOLD, K_RED, K_BLUE, K_VIOLET, K_CORAL],
+  caption() { return `<em>C</em>(<em>n</em>, <em>k</em>) mod ${this.modulus}${BAR}16 рядків`; },
+  prepare() {
+    const rnd = dice(1654);
+    this.beads = list(16, n => list(n + 1, k => ({n, k, v: choose(n, k), x: (k - n / 2) * 21.2, y: -132 + n * 17.7}))).flat();
+    this.paths = list(40, () => { let k = 0; return [0, ...list(15, () => k += rnd() * 2 | 0)]; });
+  },
+  paint(c, t, b) {
+    const cycle = [2, 3, 5, 7], turn = t / 6 | 0, hue = (v, m) => v % m ? this.looks[(v % m - 1) % 6] : K_DARK;
+    this.modulus = cycle[turn % 4];
+    for (const {n, k, v, x, y} of this.beads) {
+      const wave = turn ? clamp(t % 6 * 14 - n) : 1, kind = hue(v, wave > .5 ? this.modulus : cycle[mod(turn - 1, 4)]);
+      const flip = abs(wave * 2 - 1), drop = clamp(b * 21 - n), dark = kind === K_DARK;                     // кулька перевертається, міняючи колір
+      const size = (dark ? 6.6 : 9.4) * max(flip, .15) * drop, yy = y - (1 - drop) ** 2 * 24;
+      if (!dark) glow(c, x, yy, size * 2.2, .3 + .3 * sin(t * 2.2 + n * .8 + k * 1.9), kind);
+      ball(c, x, yy, size, dark ? .75 : 1, kind);
+      if (this.px >= 560 && b >= 1 && flip > .9 && !dark) {
+        const text = String(v);
+        c.fillStyle = '#08101F'; c.font = `600 ${[8, 8, 8, 6.8, 5.6][text.length]}px "Fira Sans Condensed",sans-serif`;
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, x, yy + .4);
+      }
+    }
+    if (b >= 1) for (let s = 0; s < 4; s++) {            // іскри падають, як на дошці Гальтона
+      const clock = t * 4.5 + s * 5, path = this.paths[((clock / 19 | 0) * 4 + s) % 40], where = clock % 19, n = where | 0, f = where - n;
+      if (n < 15) glow(c, mix(path[n] - n / 2, path[n + 1] - (n + 1) / 2, f) * 21.2, -138 + where * 17.7 - 9 * sin(f * PI), 14, .95, K_WHITE);
+    }
+  },
+  score() {
+    const seq = list(8, n => list(n + 1, k => choose(n, k) % 7)).flat();
+    return list(32, i => [i * 2, seq[i] + 4, .9, .5, 'glass']).filter((_, i) => seq[i]);
+  },
+});
+
+tree({
+  name: 'Кох', formula: `<em>D</em> = log 4 / log 3 ≈ 1,262${BAR}8 сніжинок`, light: SKY, trunk: [128, 172],
+  about: 'Вісім сніжинок Коха на одній осі. Периметр нескінченний, а місця займають мало.',
+  prepare() {
+    const cut = (z, at) => z.flatMap(([x, y], i) => { const [u, v] = z[(i + 1) % z.length]; return at(x, y, u - x, v - y); });
+    let z = list(3, i => [cos(TAU * i / 3), sin(TAU * i / 3)]);
+    this.shapes = list(5, k => {
+      let fine = z;                                      // однакова кількість точок для плавного переходу
+      for (let i = k; i < 4; i++) fine = cut(fine, (x, y, u, v) => list(4, n => [x + u * n / 4, y + v * n / 4]));
+      const q = cos(PI / 3), w = -sin(PI / 3);
+      z = cut(z, (x, y, u, v) => { u /= 3; v /= 3; return [[x, y], [x + u, y + v], [x + u + u * q - v * w, y + v + u * w + v * q], [x + 2 * u, y + 2 * v]]; });
+      return fine;
+    });
+  },
+  paint(c, t, b) {
+    const detail = clamp(b * 1.4) * 4, k = min(detail | 0, 3), f = ease(detail - k), A = this.shapes[k], B = this.shapes[k + 1];
+    pen(c, '#7B8FB5', 3, 'round'); line(c, 0, -140, 0, 140);
+    for (let i = 7; i >= 0; i--) {
+      const q = i / 7, grow = stage(b, .5 - q * .4, .9 - q * .3);
+      if (grow <= 0) continue;
+      const r = mix(30, 168, q ** .95) * grow, y = mix(-112, 118, q), a = t * (i % 2 ? .42 : -.34) + i * .7, u = cos(a) * r, v = sin(a) * r;
+      const path = new Path2D(), tips = [];
+      A.forEach((p, j) => {
+        const px = mix(p[0], B[j][0], f), py = mix(p[1], B[j][1], f), x = px * u - py * v, yy = y + (px * v + py * u) * .3;
+        path.lineTo(x, yy);
+        if (j % 128 === 0) tips.push([x, yy, j / 128]);
+      });
+      path.closePath();
+      const tone = ramp(['#E8FAFF', '#8FDBFF', '#3FA6F2', '#2B63D6'], q);
+      c.translate(0, 5 + 3 * q); c.fillStyle = blend(tone, '#050B26', .72, .92); c.fill(path); c.translate(0, -5 - 3 * q);
+      c.fillStyle = radial(c, -r * .25, y - r * .1, r * 1.25, [0, blend(tone, WHITE, .72, .96)], [.5, blend(tone, WHITE, .1, .93)], [1, blend(tone, '#10226B', .35, .9)]);
+      c.fill(path); pen(c, blend(tone, WHITE, .82), .9); c.stroke(path);
+      for (const [x, yy, j] of tips) if (yy > y - r * .12) glow(c, x, yy, 6 + 5 * q, .55 + .45 * sin(t * 2.4 + j * 2.1 + i), i % 2 ? K_GOLD : K_WHITE);
+    }
+  },
+  score() {                                              // крива Коха як мелодія: поворот = крок гами
+    const turns = [0, 1, -1, 1];
+    return list(64, i => [i, 10 + turns[i % 4] + 2 * turns[(i >> 2) % 4] + 3 * turns[(i >> 4) % 4], .8, .3, 'glass']).filter(([i]) => i % 2 === 0 || i % 16 === 5);
+  },
+});
+
+tree({
+  name: 'Мандельброт', formula: `<em>z</em><sub>n+1</sub> = <em>z</em><sub>n</sub>² + <em>c</em>${BAR}|<em>z</em>| ≤ 2`, light: EMERALD, trunk: [128, 172], star: [0, -163, 16],
+  about: 'Множина, поставлена сторч. Кулька в кожній бруньці блимає з її періодом: 2, 3, 4, 5…',
+  // Центри бруньок (ядра) та їхні періоди.
+  nuclei: [[-1, 0, 2], [-.12256, .74486, 3], [-1.7549, 0, 3], [.28227, .53006, 4], [-.15652, 1.03225, 4], [-1.3107, 0, 4],
+    [.37951, .33493, 5], [-.50434, .56277, 5], [-1.25637, .38032, 5], [.38901, .21585, 6], [-1.138, .24033, 6]],
+  *prepare() {
+    const N = 440, Z = 121, trap = new Float32Array(N * N), far = new Float32Array(N * N), nx = new Float32Array(N * N), ny = new Float32Array(N * N);
+    let bulge = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) {
+      const re = (-190 + 380 * j / (N - 1) - 102) / Z;
+      for (let i = 0; i < N; i++) {
+        const im = (-190 + 380 * i / (N - 1)) / Z, at = j * N + i;
+        let x = 0, y = 0, u = 0, v = 0, near = 9, n = 0;
+        for (; n < 170; n++) {
+          [u, v] = [2 * (x * u - y * v) + 1, 2 * (x * v + y * u)];
+          [x, y] = [x * x - y * y + re, 2 * x * y + im];
+          const s = x * x + y * y; if (s < near) near = s;
+          if (s > 3600) break;
+        }
+        trap[at] = sqrt(near);
+        if (n === 170) { bulge[at] = 1; continue; }
+        const size = hypot(x, y), d = u * u + v * v, p = (x * u + y * v) / d, q = (y * u - x * v) / d, m = hypot(p, q) || 1;
+        far[at] = size * log(size) / sqrt(d) * Z; nx[at] = p / m; ny[at] = q / m;
+      }
+      if (j % 24 === 23) yield;
+    }
+    const inside = bulge.slice(), bell = list(29, i => exp(-((i - 14) ** 2) / 48)), sum = bell.reduce((a, v) => a + v);
+    for (const step of [1, N]) {                         // опуклість тіла: згладжений силует
+      const out = new Float32Array(N * N);
+      for (let at = 14 * N; at < N * (N - 14); at++) { let s = 0; for (let i = 0; i < 29; i++) s += bulge[at + (i - 14) * step] * bell[i]; out[at] = s / sum; }
+      bulge = out; yield;
+    }
+    this.dots = [];                                      // лише видимі точки: решта кадру прозора
+    for (let at = N + 1; at < N * N - N - 1; at++) {
+      const halo = inside[at] ? 1 : exp(-far[at] / 3.2);
+      if (halo < .012) continue;
+      const base = inside[at] ? ramp(['#7CF0B4', '#28A874', '#127A57', '#0A4A3E', '#0A3A36'], clamp(trap[at] * 1.5) ** .6)
+        : ramp(['#FFF1B0', '#E9D25E', '#58C77C', '#1C7E5E'], far[at] / 9);
+      this.dots.push(at, inside[at], halo * 255, ...base, trap[at] * 62,
+        inside[at] ? (bulge[at + 1] - bulge[at - 1]) * 13 : ny[at], inside[at] ? (bulge[at + N] - bulge[at - N]) * 13 : nx[at]);
+    }
+    this.dots = Float32Array.from(this.dots);
+    this.image = canvas(N, N); this.pixels = new ImageData(N, N);
+    this.lamps = this.nuclei.flatMap(([re, im, p]) => (im ? [1, -1] : [1]).map(s => ({x: im * s * Z, y: re * Z + 102, p})));
+  },
+  paint(c, t, b) {
+    const a = t * .7, lx = cos(a), ly = sin(a) * .5 - .55, {dots, pixels: {data}} = this;
+    for (let i = 0; i < dots.length; i += 9) {
+      const at = dots[i], p = at * 4, gx = dots[i + 7], gy = dots[i + 8];
+      const light = dots[i + 1] ? max(.78 - .42 * (gx * lx + gy * ly), .34) * (1 + .13 * cos(dots[i + 6] - t * 1.8)) : .95 + .4 * (gx * lx + gy * ly);
+      data[p] = dots[i + 3] * light; data[p + 1] = dots[i + 4] * light; data[p + 2] = dots[i + 5] * light;
+      data[p + 3] = b >= 1 ? dots[i + 2] : dots[i + 2] * clamp((-1.1 + 1.2 * (at / 440 | 0) / 439 + b * 1.25) * 8);
+    }
+    solid(this.image).putImageData(this.pixels, 0, 0);
+    c.drawImage(this.image, -190, -190, 380, 380);
+    const k = stage(b, .75, 1), tick = floor(t * 3);
+    for (const {x, y, p} of this.lamps) {
+      const beat = tick % p ? 0 : exp(-(t * 3 % 1) * 1.6), size = [0, 0, 13, 9, 6, 5, 4][p], hue = [0, 0, K_GOLD, K_RED, K_BLUE, K_CORAL, K_VIOLET][p];
+      ball(c, x, y, size * k, 1, hue); glow(c, x, y, size * (2.4 + 1.6 * beat) * k, (.25 + .75 * beat) * k, hue);
+    }
+  },
+  score: () => [[1, 0], [2, 5], [3, 7], [4, 9], [5, 12]].flatMap(([p, degree]) => list(p * 2, i => [i * 32 / p, degree, 1.8, .5 - .05 * p, 'bell'])),   // період бруньки = поліритм
+});
+
+tree({
+  name: 'Лоренц', formula: `<em>σ</em> = 10,&ensp;<em>ρ</em> = 28,&ensp;<em>β</em> = 8/3`, light: CORAL,
+  about: 'Три комети стартують за волосину одна від одної і щоразу розлітаються: ефект метелика.',
+  prepare() {
+    const flow = ([x, y, z]) => [10 * (y - x), x * (28 - z) - y, x * y - 8 / 3 * z], h = .006;
+    const go = (v, k, s) => [v[0] + k[0] * s, v[1] + k[1] * s, v[2] + k[2] * s];
+    this.tracks = [1, 1.02, 1.04].map(x => {
+      let v = [x, 1, 20]; const path = [];
+      for (let i = 0; i < 5400; i++) {                   // метод Рунге–Кутти 4-го порядку
+        const p = flow(v), q = flow(go(v, p, h / 2)), r = flow(go(v, q, h / 2)), s = flow(go(v, r, h));
+        v = v.map((w, n) => w + h / 6 * (p[n] + 2 * q[n] + 2 * r[n] + s[n]));
+        if (i >= 400) path.push(v);
+      }
+      return path;
+    });
+    const z = this.tracks.flat().map(v => v[2]);
+    this.low = z.reduce((a, v) => min(a, v)); this.high = z.reduce((a, v) => max(a, v));
+  },
+  paint(c, t, b) {
+    const angle = .78 + .55 * sin(t * .33), u = cos(angle) * 6.9, v = sin(angle) * 6.9, tall = 276 / (this.high - this.low);
+    const to = p => c.lineTo(p[0] * u + p[1] * v, -140 + (p[2] - this.low) * tall);      // вузьке місце атрактора стає верхівкою
+    const [main] = this.tracks, shown = max(4, main.length * ease(b) | 0);
+    c.globalCompositeOperation = 'lighter';
+    pen(c, linear(c, 0, -140, 0, 140, ...['#FFE9A8', '#FF9A6B', '#E5607A', '#5B8DEF', '#2FD1C0'].map((tone, i) => [i / 4, css(tone, .62)])), 1.2);
+    for (let i = 0; i < shown - 2; i += 120) {           // шматками, щоб перетини світилися яскравіше
+      c.beginPath(); for (let j = i; j <= min(i + 120, shown - 1); j += 2) to(main[j]); c.stroke();
+    }
+    const head = b >= 1 ? (t * 105 | 0) % (main.length - 250) : max(1, shown - 250);
+    [GOLD, SKY, BERRY].forEach((tone, i) => {
+      for (let j = 0; j < 220; j += 20) {
+        const k = (j + 20) / 220;
+        c.beginPath(); for (let n = j; n <= min(j + 20, 219); n++) to(this.tracks[i][head + n]);
+        stroke(c, css(tone, k), .8 + 3 * k);
+      }
+      const p = this.tracks[i][head + 219], x = p[0] * u + p[1] * v, y = -140 + (p[2] - this.low) * tall;
+      glow(c, x, y, 22, 1, [K_GOLD, K_BLUE, K_RED][i]); glow(c, x, y, 9, 1, K_WHITE);
+      c.globalCompositeOperation = 'lighter';
+    });
+    c.globalCompositeOperation = 'source-over';
+  },
+  score() {                                              // мелодія — координата x, акцент — зміна крила
+    let side = 0;
+    return list(32, i => { const x = this.tracks[0][600 + i * 34][0], loud = +(x > 0) !== side ? .65 : .36; side = +(x > 0); return [i * 2, round(7 + x / 3.2), .9, loud, 'pluck']; });
+  },
+});
+
+tree({
+  name: 'Вороний', formula: `<em>V</em><sub>i</sub> = { <em>x</em> : <em>d</em>(<em>x</em>, <em>p</em><sub>i</sub>) ≤ <em>d</em>(<em>x</em>, <em>p</em><sub>j</sub>) }`, light: CORAL,
+  about: 'Вітраж Георгія Вороного: кожне скельце збирає точки, найближчі до своєї лампи.',
+  tones: ['#1FA08C', '#F27B5B', '#F3D07A', '#1E7A5A', '#2B5C8F', '#F6A15E', '#46C3AE', '#D94F5C'],
+  prepare() {
+    const rnd = dice(1868);                              // рік народження Вороного
+    this.sites = list(18, j => list(17, i => ({hx: -240 + 29 * i + (j % 2 ? 0 : 14.5) + mix(-6.5, 6.5, rnd()), hy: -215 + 25 * j + mix(-6.5, 6.5, rnd()),
+      at: rnd() * TAU, speed: mix(.4, 1, rnd()), tone: this.tones[rnd() * 8 | 0]}))).flat();
+    this.live = this.sites.filter(s => abs(s.hx) < clamp((s.hy + 172) / 300) * 190 + 14 && abs(s.hy) < 168);
+    for (const s of this.live) {
+      const gap = o => hypot(o.hx - s.hx, o.hy - s.hy);
+      s.near = this.sites.filter(o => o !== s && gap(o) < 82).sort((p, q) => gap(p) - gap(q));
+    }
+  },
+  paint(c, t, b) {
+    for (const s of this.sites) { const a = s.at + t * s.speed; s.x = s.hx + 7 * cos(a); s.y = s.hy + 7 * sin(a * 1.2); }
+    const lead = new Path2D();
+    inFir(c, () => {
+      c.fillStyle = '#0A0F22'; c.fillRect(-180, -160, 360, 320);
+      for (const s of this.live) {
+        const {x, y} = s, k = clamp(b * 9 - (140 - y) / 45);
+        s.k = k; s.wave = .5 + .5 * sin(y * .03 - t * 1.6 + sin(x * .025 + t * .7));
+        if (k <= 0) continue;
+        let cell = [[-60, -60], [60, -60], [60, 60], [-60, 60]];
+        for (const o of s.near) {                        // відтинаємо півплощини, ближчі до сусідів
+          const rx = o.x - x, ry = o.y - y, lim = (rx * rx + ry * ry) / 2, next = [];
+          cell.forEach((p, i) => {
+            const q = cell[(i + 1) % cell.length], dp = p[0] * rx + p[1] * ry - lim, dq = q[0] * rx + q[1] * ry - lim;
+            if (dp <= 0) next.push(p);
+            if (dp < 0 !== dq < 0) { const f = dp / (dp - dq); next.push([mix(p[0], q[0], f), mix(p[1], q[1], f)]); }
+          });
+          cell = next;
+        }
+        if (cell.length < 3) continue;
+        c.beginPath();
+        cell.forEach(([u, v], i) => { c.lineTo(x + u * k, y + v * k); i ? lead.lineTo(x + u * k, y + v * k) : lead.moveTo(x + u * k, y + v * k); });
+        lead.closePath();
+        c.fillStyle = radial(c, x, y, 27, [0, blend(s.tone, WHITE, .3 + .5 * s.wave)], [.45, blend(s.tone, WHITE, .16 * s.wave)], [1, blend(s.tone, '#050A1C', .42 - .2 * s.wave)]);
+        c.fill();
+      }
+      pen(c, '#0B1024', 3); c.stroke(lead);              // свинцеві перемички вітража
+      for (const s of this.live) glow(c, s.x, s.y, 5 + 4 * s.wave, s.k * (.12 + .5 * s.wave), K_WHITE);
+    });
+    outline(c, css('#120C08', b), 5); outline(c, css('#E9BE6A', b), 2);
+  },
+  score() { const rnd = dice(1868); return list(20, i => [(i * 3.2 + rnd() * 3) | 0, 5 + (rnd() * 10 | 0), 1.4, mix(.25, .5, rnd()), 'glass']); },
+});
+
+tree({
+  name: 'Гільберт', formula: `<em>H</em>₅ : [0, 1] → [0, 1]²${BAR}1024 точки`, light: VIOLET,
+  about: 'Одна неперервна лінія проходить крізь усю площину. Простежте за вогником.',
+  prepare() {
+    let p = [[0, 0]], s = 1;
+    for (let i = 0; i < 5; i++, s *= 2) p = [...p.map(([x, y]) => [y, x]), ...p.map(([x, y]) => [x, y + s]), ...p.map(([x, y]) => [x + s, y + s]), ...p.map(([x, y]) => [2 * s - 1 - y, s - 1 - x])];
+    this.curve = Float32Array.from(p.flatMap(([x, y]) => [-176 + x * 352 / 31, 148 - y * 300 / 31]));
+  },
+  paint(c, t, b) {
+    const limit = 1024 * ease(b) | 0, head = t * .055 % 1;
+    inFir(c, () => {
+      c.fillStyle = css('#070B20', .92 * ease(b * 3)); c.fillRect(-180, -160, 360, 320);
+      for (let i = 0; i < limit; i += 16) {
+        const k = i / 1024, hue = (k * .85 + t * .06) % 1, chase = exp(-mod(head - k, 1) * 16);
+        trace(c, this.curve, i, min(i + 17, limit));
+        stroke(c, hsv(hue, .8, .3 + .3 * chase), 8, 'square'); stroke(c, hsv(hue, .7 - .55 * chase, 1), 3.4 + 1.2 * chase, 'square');
+      }
+      const tip = b >= 1 ? min(head * 1024 | 0, 1023) : max(limit - 1, 0), x = this.curve[2 * tip], y = this.curve[2 * tip + 1];
+      glow(c, x, y, 30, 1, K_GOLD); glow(c, x, y, 12, 1, K_WHITE);
+    });
+    outline(c, css(GOLD, .25 * b), 7); outline(c, css('#FFD978', b), 2.2);
+  },
+  score() { return list(64, i => [i, round((148 - this.curve[32 * i + 1]) / 300 * 11) + 2, .45, i % 4 ? .32 : .5, 'pluck']); },     // висота = рядок, у якому зараз лінія
+});
+
+tree({
+  name: 'Пенроуз', formula: `<em>φ</em> = (1 + √5) / 2 ≈ 1,618${BAR}P3`, light: BERRY,
+  about: 'Два ромби вкривають площину без жодного повтору, а кількість їх співвідноситься як φ.',
+  prepare() {
+    const cis = a => [cos(a), sin(a)], cut = (a, b) => [a[0] + (b[0] - a[0]) / PHI, a[1] + (b[1] - a[1]) / PHI];
+    let tiles = list(10, i => { const p = cis(PI * (2 * i - 1) / 10), q = cis(PI * (2 * i + 1) / 10); return i % 2 ? [0, [0, 0], p, q] : [0, [0, 0], q, p]; });
+    for (let n = 0; n < 5; n++) tiles = tiles.flatMap(([kind, a, b, c]) => {                    // поділ трикутників Робінсона
+      if (!kind) { const p = cut(a, b); return [[0, c, p, b], [1, p, c, a]]; }
+      const q = cut(b, a), r = cut(b, c); return [[1, r, c, a], [1, q, r, b], [0, r, q, a]];
+    });
+    const R = 222, hubs = new Map();
+    this.groups = list(26, () => new Path2D()); this.seams = new Path2D();
+    for (const [kind, a, b, c] of tiles) {
+      const [A, B, C] = [a, b, c].map(([x, y]) => [x * R, y * R]), ring = min(hypot(a[0] + b[0] + c[0], a[1] + b[1] + c[1]) / 3 * 13 | 0, 12);
+      const g = this.groups[kind * 13 + ring];
+      g.moveTo(...A); g.lineTo(...B); g.lineTo(...C); g.closePath();
+      this.seams.moveTo(...C); this.seams.lineTo(...A); this.seams.lineTo(...B);
+      hubs.set(A.map(v => v.toFixed(2)).join(), A);
+    }
+    this.hubs = [...hubs.values()].filter((_, i) => i % 2 === 0);
+  },
+  paint(c, t, b) {
+    inFir(c, () => {
+      c.fillStyle = '#0A0F22'; c.fillRect(-180, -160, 360, 320);
+      c.translate(0, 22); c.rotate(t * 5 * PI / 180);
+      this.groups.forEach((g, i) => {
+        const ring = i % 13, wave = .5 + .5 * sin(ring * .8 - t * 1.5);
+        const tone = tint('#0A0F22', ramp(i < 13 ? ['#0C4A4A', '#1F9C86', '#FFD675'] : ['#5E1030', '#B3203F', '#EF5A55'], wave), b * 18 - ring);
+        c.fillStyle = css(tone); c.fill(g); pen(c, css(tone), .5); c.stroke(g);
+      });
+      pen(c, css('#FFF0D8', .8 * ease(b * 2)), 1.05); c.stroke(this.seams);
+      const seen = .9 * stage(b, .8, 1);
+      if (seen > 0) for (const [x, y] of this.hubs) glow(c, x, y, 9, max(0, cos(hypot(x, y) * .047 - t * 1.5)) ** 3 * seen, K_GOLD);
+    });
+    outline(c, css('#2A0D12', b), 5); outline(c, css('#FFC9A3', b), 1.8);
+  },
+  score() {                                              // слово Фібоначчі: ритм довгих і коротких без повторів
+    let word = 'L'; for (let i = 0; i < 8; i++) word = [...word].map(q => q === 'L' ? 'LS' : 'L').join('');
+    const notes = [];
+    for (let i = 0, when = 0; when < 64; i++) { const long = word[i] === 'L'; notes.push([when, (long ? 4 : 9) + i % 3, 1.1, long ? .5 : .35, 'bell']); when += long ? 3 : 2; }
+    return notes;
+  },
+});
+
+tree({
+  name: 'Ліссажу', formula: `<em>x</em> = sin(<em>at</em> + <em>δ</em>),&ensp;<em>y</em> = sin(<em>bt</em>)${BAR}3:2 → 7:5`, light: TEAL, trunk: [142, 172],
+  about: 'П’ять фігур Ліссажу одна на одній, як на екрані старого осцилографа.',
+  tiers: [[3, 2, -140, -94, 14, 50, '#FF7A7A'], [4, 3, -98, -44, 32, 84, '#FFB066'], [5, 4, -48, 14, 58, 118, '#3FD9C2'],
+    [5, 3, 10, 74, 88, 150, '#5AA2FF'], [7, 5, 70, 142, 118, 182, '#48C98C']],
+  paint(c, t, b) {
+    for (let i = 4; i >= 0; i--) {
+      const [p, q, top, bottom, narrow, wide, tone] = this.tiers[i], k = stage(b, (4 - i) * .13, (4 - i) * .13 + .45), delta = t * (.32 + .05 * i) + i * .8;
+      if (k <= 0) continue;
+      const at = s => { const v = (sin(q * s) + 1) / 2; return [sin(p * s + delta) * mix(narrow, wide, v), mix(top, bottom, v)]; };
+      const n = 52 * max(p, 4), pts = Float32Array.from(list(n, j => at(TAU * k * j / (n - 1))).flat());
+      for (let s = 0; s < n - 1; s += 52) {              // шматками, щоб стрічки перетиналися внахлист
+        trace(c, pts, s, min(s + 53, n));
+        stroke(c, '#0A1330', 6); stroke(c, blend(tone, '#071024', .1), 4, 'square');
+        c.translate(0, -.7); trace(c, pts, s, min(s + 53, n)); stroke(c, blend(tone, WHITE, .7), 1.1, 'square'); c.translate(0, .7);
+      }
+      for (let j = 0; j < 3; j++) glow(c, ...at(t * .8 + j * TAU / 3), 15, .95 * k, K_WHITE);
+    }
+  },
+  score: () => [[3, 2], [7, 5]].flatMap(([a, b], half) => [       // ті самі відношення як поліритм
+    ...list(a * 2, i => [half * 32 + i * 16 / a, 9 + i % a % 4, .8, .4, 'glass']), ...list(b * 2, i => [half * 32 + i * 16 / b, 2 + i % b % 4, .9, .45, 'pluck'])]),
+});
+
+const tile = (c, x, y, w, h) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, 2.4) : c.rect(x, y, w, h); c.fill(); };
+
+tree({
+  name: 'Конвей', light: EMERALD, trunk: [136, 170], generation: 0,
+  about: 'Гра «Життя» на гілках: жива клітина з 2–3 сусідами живе далі, порожня з трьома оживає.',
+  caption() { return `B3/S23${BAR}покоління ${this.generation}`; },
+  prepare() {
+    this.cells = [];
+    const at = {};
+    for (let r = 0; r < 23; r++) for (let q = 0; q < 25; q++) if (abs(q - 12) <= 1 + floor(r * 11.6 / 22 + 1e-6)) this.cells.push(at[r + ',' + q] = {r, q, x: (q - 12) * 14.1, y: -134 + r * 12});
+    for (const s of this.cells) {
+      s.twin = at[s.r + ',' + (24 - s.q)];
+      s.near = [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => i || j ? at[s.r + i + ',' + (s.q + j)] : 0)).filter(Boolean);
+    }
+    this.moss = list(16, i => css(ramp(['#0F3B38', '#15604B', '#23875F'], i / 15)));
+    this.rnd = dice(1970); this.reset();
+  },
+  reset() {
+    this.clock = this.generation = this.quiet = 0; this.seen = [];
+    for (const s of this.cells) { s.on = false; s.age = 0; s.heat = this.rnd() * .8; }
+    for (const s of this.cells) s.heat = s.twin.heat = max(s.heat, s.twin.heat);
+    this.sprinkle(.42);
+  },
+  sprinkle(density) {                                    // симетрія збережеться назавжди
+    for (const s of this.cells) s.was = false;
+    for (const s of this.cells) if (this.rnd() < density) s.on = s.twin.on = true;
+  },
+  step() {
+    for (const s of this.cells) { let n = 0; for (const o of s.near) n += o.on; s.next = n === 3 || s.on && n === 2; }
+    let mark = '', alive = 0;
+    for (const s of this.cells) { s.was = s.on; s.on = s.next; s.age = s.on ? s.age + 1 : 0; s.heat = s.on ? 1 : s.heat * .93; mark += +s.on; alive += s.on; }
+    this.generation++;
+    this.quiet = this.seen.includes(mark) ? this.quiet + 1 : 0;
+    this.seen = [...this.seen, mark].slice(-14);
+    if (this.quiet > 16 || alive < 46) { this.sprinkle(.2); this.quiet = 0; this.seen = []; }                // життя завмерло: підсипаємо нове
+  },
+  paint(c, t, b) {
+    const pace = .32;
+    if (t + 1 < this.clock) this.reset();
+    while (this.clock + pace < t) { this.clock = max(this.clock + pace, t - 1); this.step(); }
+    const k = ease((t - this.clock) / pace * 1.6), grown = ['#D9EE84', '#8FDF8B', '#4FCB88', '#2FAF7E', '#1F9270'];
+    for (const s of this.cells) {
+      s.rise = clamp(b * 1.35 * 23 - (22 - s.r)); s.life = s.on ? s.was ? 1 : k : s.was ? 1 - k : 0;
+      if (s.rise <= 0) continue;
+      const x = s.x - 6.2, y = s.y - 5.2 - (1 - s.rise) * 20;
+      c.globalAlpha = s.rise; c.fillStyle = this.moss[s.heat * 15 | 0]; tile(c, x, y, 12.4, 10.4);
+      if (s.life > .02) {
+        const e = 6.2 * (1 - s.life);
+        c.globalAlpha = s.rise * min(1, s.life * 1.4);
+        c.fillStyle = !s.on ? '#F0584F' : s.age < 2 ? '#FFE48A' : grown[min(s.age - 2, 14) / 3 | 0];
+        tile(c, x + e, y + e * .84, 12.4 - 2 * e, 10.4 - 1.68 * e);
+      }
+    }
+    c.globalAlpha = 1;
+    for (const s of this.cells) {
+      if (s.on && s.age < 3) glow(c, s.x, s.y, 15, .55 * s.life * s.rise, K_GOLD);
+      if (s.was && !s.on) glow(c, s.x, s.y, 13, .6 * s.life * s.rise, K_RED);
+    }
+  },
+  score() {                                              // R-пентаміно: населення як мелодія
+    let cells = new Set(['0,1', '0,2', '1,0', '1,1', '2,1']);
+    return list(32, i => {
+      const note = [i * 2, cells.size % 10 + 3, .5, .4, 'chip'], near = {};
+      for (const s of cells) { const [r, q] = s.split(',').map(Number); for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) if (u || v) { const o = r + u + ',' + (q + v); near[o] = (near[o] || 0) + 1; } }
+      cells = new Set(Object.keys(near).filter(s => near[s] === 3 || near[s] === 2 && cells.has(s)));
+      return note;
+    });
+  },
+});
+
+tree({
+  name: 'Тюрінг', formula: `∂<em>u</em>/∂<em>t</em> = <em>D</em>∇²<em>u</em> + <em>f</em>(<em>u</em>, <em>v</em>)`, light: '#E8743B',
+  about: 'Реакція–дифузія: дві речовини женуться одна за одною й самі малюють плями, як на шкурі.',
+  *prepare() {
+    const N = this.N = 108, rnd = dice(1952);
+    this.u = new Float32Array(N * N).fill(1); this.v = new Float32Array(N * N).map(() => rnd() * .02); this.u2 = this.u.slice(); this.v2 = this.v.slice();
+    for (let i = 0; i < 46; i++) {
+      const r = 4 + (rnd() * (N - 14) | 0), q = 4 + (rnd() * (N - 14) | 0);
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) { const at = (r + y) * N + q + x; this.u[at] = .5; this.v[at] = .3; }
+    }
+    for (let i = 0; i < 65; i++) { this.advance(40, 0); yield; }
+    const table = list(256, i => { const [r, g, b] = ramp(['#062B28', '#0A4038', '#12604B', '#E8C25A', '#E07B3C', '#B8472C', '#8E2F22'], i / 255); return [r, g, b]; });
+    this.table = Float32Array.from(table.flat());
+    const W = this.W = N * 4, mask = canvas(W, W), m = mask.getContext('2d');              // малюємо лише точки всередині силуету
+    m.setTransform(W / 360, 0, 0, W / 320, W / 2, W / 2); m.fill(FIR_PATH); pen(m, '#000', 4); m.stroke(FIR_PATH);
+    const ink = m.getImageData(0, 0, W, W).data; this.dots = [];
+    for (let at = 0; at < W * W; at++) if (ink[4 * at + 3]) this.dots.push(at);
+    this.image = canvas(W, W); this.pixels = new ImageData(W, W); this.shade = new Float32Array(N * N);
+  },
+  advance(steps, t) {                                    // модель Ґрея–Скотта; живлення повільно гойдає візерунок
+    const {N} = this, feed = .036 + .009 * sin(t * .4), kill = .0597;
+    for (let n = 0; n < steps; n++) {
+      const {u, v, u2, v2} = this;
+      for (let y = 0; y < N; y++) {
+        const row = y * N, up = (y ? y - 1 : N - 1) * N, down = (y < N - 1 ? y + 1 : 0) * N;
+        for (let x = 0; x < N; x++) {
+          const i = row + x, l = row + (x ? x - 1 : N - 1), r = row + (x < N - 1 ? x + 1 : 0), a = u[i], q = v[i], react = a * q * q;
+          u2[i] = a + .19 * (u[up + x] + u[down + x] + u[l] + u[r] - 4 * a) - react + feed * (1 - a);
+          v2[i] = q + .095 * (v[up + x] + v[down + x] + v[l] + v[r] - 4 * q) + react - (feed + kill) * q;
+        }
+      }
+      this.u = u2; this.v = v2; this.u2 = u; this.v2 = v;
+    }
+  },
+  paint(c, t, b) {
+    this.advance(6, t);
+    const {N, W, v, shade, table, pixels: {data}} = this;
+    let sum = 0, sq = 0;
+    for (let i = 0; i < v.length; i++) { sum += v[i]; sq += v[i] * v[i]; }
+    const mean = sum / v.length, gain = 1 / (3 * sqrt(max(sq / v.length - mean * mean, 0)) + 1e-6);
+    for (let i = 0; i < v.length; i++) shade[i] = 1 + clamp(((v[i + 1] - v[i - 1]) * .4 + (v[i + N] - v[i - N]) * .5) * -7 || 0, -.45, .7);
+    for (const at of this.dots) {                        // збільшення вчетверо з плавним переходом
+      const px = clamp((at % W + .5) / 4 - .5, 0, N - 1.001), py = clamp(((at / W | 0) + .5) / 4 - .5, 0, N - 1.001), x = px | 0, y = py | 0, f = px - x, g = py - y, i = y * N + x;
+      const k0 = (1 - f) * (1 - g), k1 = f * (1 - g), k2 = (1 - f) * g, k3 = f * g;
+      const level = clamp(.5 + (v[i] * k0 + v[i + 1] * k1 + v[i + N] * k2 + v[i + N + 1] * k3 - mean) * gain), light = shade[i] * k0 + shade[i + 1] * k1 + shade[i + N] * k2 + shade[i + N + 1] * k3;
+      const q = (level * 255 | 0) * 3, p = at * 4;
+      data[p] = table[q] * light; data[p + 1] = table[q + 1] * light; data[p + 2] = table[q + 2] * light; data[p + 3] = 255;
+    }
+    solid(this.image).putImageData(this.pixels, 0, 0);
+    inFir(c, () => {
+      c.globalAlpha = ease(b * 1.5); c.drawImage(this.image, -180, -160, 360, 320); c.globalAlpha = 1;
+      c.fillStyle = linear(c, -120, -100, 150, 150, [0, css(WHITE, .14 * b)], [.45, css(WHITE, 0)], [1, css('#020510', .5 * b)]); c.fillRect(-180, -160, 360, 320);
+    });
+    outline(c, css('#04100E', b), 5); outline(c, css('#F0B26A', b), 1.8);
+    for (let i = 0; i < 22; i++) {
+      const y = -112 + 236 * sqrt((i + .5) / 22), beat = sin(t * 1.7 + i * 2.3) ** 2;
+      glow(c, (i * PHI % 1 - .5) * 1.35 * (y + 148) / 2, y, 8 + 5 * beat, (.3 + .7 * beat) * stage(b, .8, 1), [K_GOLD, K_WHITE, K_BLUE][i % 3]);
+    }
+  },
+  score: () => [0, 4, 7, 9, 2, 5].map((degree, i) => [i * 64 / 6, degree, 3.4, .5, 'pad']),                  // повільні хвилі, що перетікають одна в одну
+});
+
+tree({
+  name: 'Велика ялинка', formula: 'З Різдвом і Новим роком!', star: [0, -166, 21], trunk: [128, 176],
+  about: 'Конус із 2300 голок і гірлянда-спіраль. Дзвіночки грають «Щедрика» Леонтовича.',
+  prepare() {
+    const rnd = dice(1916);
+    this.needles = list(8, tier => list(110 + tier * 50, () => {
+      const top = -146 + tier * 32, reach = 30 + tier * 19.5, u = sqrt(mix(.06, 1, rnd()));
+      return [rnd() * TAU, reach * u * .72, top + 62 * u - 7, reach * u * 1.04, top + 62 * u + 6, rnd()];
+    })).flat();
+  },
+  paint(c, t, b) {
+    const spin = t * .5, cone = q => [12 + 152 * q, -124 + 256 * q];
+    const gift = stage(b, .6, .85);
+    if (gift > 0) for (const [x, w, h, tone, bow] of [[-104, 44, 30, '#B8324A', GOLD], [58, 52, 36, '#2B63B8', '#F4F7FF'], [112, 32, 24, '#1F8A5B', BERRY]]) {
+      const top = 176 - h * gift;
+      c.fillStyle = linear(c, x, 0, x + w, 0, [0, blend(tone, WHITE, .18)], [1, blend(tone, '#050A1C', .45)]); c.fillRect(x, top, w, h * gift);
+      c.fillStyle = bow; c.fillRect(x + w * .42, top, w * .16, h * gift);
+      pen(c, bow, 2.2);
+      for (const side of [-5.5, 5.5]) { c.beginPath(); c.ellipse(x + w * .5 + side, top - 4, 5.5, 4, 0, 0, TAU); c.stroke(); }
+    }
+    const shades = list(8, () => []), line = mix(150, -170, ease(b * 1.5));
+    for (const n of this.needles) if (n[2] > line) shades[clamp((sin(n[0] + spin) * .5 + .5) * 6.2 + n[5] * 2, 0, 7) | 0].push(n);
+    const {a: z, e, f} = c.getTransform();
+    shades.forEach((row, i) => {                         // кожна голка — повернутий прямокутник: відеокарта малює їх пачкою
+      const w = 2.5 - .09 * i;
+      c.fillStyle = css(ramp(['#07251F', '#0F4A38', '#1B7A55', '#4FC58C'], i / 7));
+      for (const [a, r0, y0, r1, y1] of row) {
+        const u = cos(a + spin), v = sin(a + spin) * .15, x = r0 * u, y = y0 + r0 * v, dx = r1 * u - x, dy = y1 + r1 * v - y, n = hypot(dx, dy);
+        c.setTransform(z * dx / n, z * dy / n, -z * dy / n, z * dx / n, e + z * x, f + z * y); c.fillRect(0, -w / 2, n, w);
+      }
+    });
+    c.setTransform(z, 0, 0, z, e, f);
+    const k = stage(b, .55, .9);
+    c.beginPath();
+    for (let i = 0, on = false; i < 420; i++) {
+      const q = .02 + .98 * i / 419, a = q * TAU * 7 + spin, [r, y] = cone(q);
+      if (sin(a) <= -.05) { on = false; continue; }
+      const x = r * cos(a), yy = y + sin(a) * r * .15;
+      on ? c.lineTo(x, yy) : c.moveTo(x, yy); on = true;
+    }
+    stroke(c, css(GOLD, .28 * k), 5, 'round'); stroke(c, css('#FFEFB8', .85 * k), 1.3, 'round');
+    for (let i = 0; i < 44; i++) {
+      const s = sqrt((i + 2) / 46), a = i * GOLDEN_ANGLE + spin, [r, y] = cone(s);
+      if (sin(a) > -.15) ball(c, r * cos(a), y + sin(a) * r * .15 + 7, (5 + 5.5 * s) * k, 1, [K_RED, K_GOLD, K_BLUE, K_RED, K_VIOLET][i % 5]);
+    }
+    for (let i = 0; i < 170; i++) {
+      const s = .02 + .98 * i / 169, a = s * TAU * 7 + spin, [r, y] = cone(s), chase = .5 + .5 * sin(t * 3 - i * .7);
+      if (sin(a) > -.1) glow(c, r * cos(a), y + sin(a) * r * .15, 8 + 8 * chase, (.45 + .55 * chase) * clamp(b * 6 - 4.6 - s * .4), [K_GOLD, K_RED, K_BLUE, K_GREEN, K_WHITE][i % 5]);
+    }
+  },
+  score() {                                              // «Щедрик»: такт на секунду; висоти в півтонах від сі, бас сходить униз
+    const notes = [];
+    for (let bar = 0; bar < 8; bar++) {
+      for (const [when, tone] of [[0, 3], [8 / 3, 2], [4, 3], [16 / 3, 0]]) {
+        notes.push([bar * 8 + when, 21 + tone, 1.1, when ? .45 : .62, 'bell', true]);
+        if (bar >= 4) notes.push([bar * 8 + when, 21 + tone + (tone ? 4 : 3), .9, .26, 'bell', true]);
+      }
+      notes.push([bar * 8, -3 - [0, 2, 4, 5][bar % 4], 1.5, .5, 'pluck', true]);
+    }
+    return notes;
+  },
+});
+
+// ───────────────────────────── Кадр ялинки ──────────────────────────────────
+// Полотно трохи більше за квадрат 400×400, щоб сяйво зірки не обрізалося.
+const WIDE = 430, TALL = 450;
+const haze = canvas(8, 8), hazeInk = haze.getContext('2d');
+
+const render = (k, tree, t, b, ink) => {
+  const c = ink || k.getContext('2d'), z = k.width / WIDE;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, k.width, k.height);
+  c.setTransform(z, 0, 0, z, 215 * z, 252 * z);
+  c.lineJoin = 'miter'; c.miterLimit = 2;                // гладким кривим досить, а відеокарті значно легше за 'round'
+  tree.px = 400 * z;
+  const power = stage(b, .84, 1);
+  c.save();                                              // відблиск на снігу
+  c.translate(0, 176); c.scale(172, 17);
+  c.fillStyle = radial(c, 0, 0, 1, [0, css(tree.light, .42 * b)], [.5, css(tree.light, .13 * b)], [1, css(tree.light, 0)]);
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+  if (tree.trunk) drawTrunk(c, ...tree.trunk);
+  tree.paint(c, t, b);
+  drawStar(c, ...tree.star, power, t);
+  // М'яке сяйво: розмита копія, додана поверх.
+  haze.width = max(8, k.width / 7 | 0); haze.height = max(8, k.height / 7 | 0);
+  hazeInk.imageSmoothingQuality = 'medium';
+  hazeInk.drawImage(k, 0, 0, haze.width, haze.height);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = .3;
+  c.drawImage(haze, 0, 0, k.width, k.height);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'destination-over';
+  c.setTransform(z, 0, 0, z, 215 * z, 252 * z);
+  sprite(c, glows[K_GOLD], tree.star[0], tree.star[1], 90 * (1 + .05 * sin(t * 2.6)), .42 * power);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+};
+
+// ───────────────────────────────── Звук ─────────────────────────────────────
+// Усі цикли мають 8 секунд і одну пентатоніку, тож будь-які ялинки звучать разом.
+const RATE = 32000, LOOP = 8, SIZE = RATE * LOOP;
+const VOICES = {
+  bell: [[1, 1, 2.6], [2.003, .45, 4], [3.01, .22, 6.5], [5.4, .08, 11]],
+  glass: [[1, 1, 3.8], [2.76, .28, 8], [5.4, .1, 14]],
+  pluck: list(6, i => [i + 1, 1 / (i + 1) ** 1.3, 4.8 + 2.2 * i]),
+  chip: [[1, 1, 5], [3, .3, 7], [5, .16, 9], [7, .08, 11]],
+  pad: [[1, .5, 0], [1.004, .25, 0], [2, .125, 0]],
+};
+/** Генератор: по одній ноті за раз, щоб анімація не смикалася. */
+function* composed(tree) {
+  const loop = new Float32Array(SIZE), rise = RATE / 220 | 0;
+  for (const [when, pitch, seconds, loud, voice, chromatic] of tree.score()) {
+    const f = 146.832 * 2 ** (chromatic ? pitch / 12 : floor(pitch / 5) + [0, 2, 4, 7, 9][mod(pitch, 5)] / 12);
+    const n = seconds * RATE | 0, at = when / 64 * SIZE | 0, fall = n / 6 | 0, pad = voice === 'pad', slow = voice.startsWith('harmonic');
+    for (const [k, a, d] of VOICES[voice] || [[+voice.slice(8), 1, 0]]) {
+      if (f * k > RATE / 2) continue;
+      const w = TAU * f * k / RATE, q = exp(-d / RATE), u = cos(w) * q, v = sin(w) * q;
+      for (let i = 0, x = a * loud, y = 0; i < n; i++) { // згасна синусоїда обертанням вектора: без sin() на кожен відлік
+        let env = i < rise ? i / rise : i > n - fall ? (n - i) / fall : 1;
+        if (pad) env *= sin(PI * i / n) ** 2; else if (slow) env *= min(i / (.6 * RATE), 1);
+        loop[(at + i) % SIZE] += y * env;                // хвіст переходить на початок циклу
+        const next = x * u - y * v; y = x * v + y * u; x = next;
+      }
+    }
+    yield;
+  }
+  let sum = 0; for (const v of loop) sum += v * v;
+  const gain = .075 / max(sqrt(sum / SIZE), 1e-9);
+  tree.loop = loop.map(v => clamp(v * gain, -.9, .9));
+  sound.sync();
+}
+
+const Audio = self.AudioContext || self.webkitAudioContext;
+const sound = {
+  on: true, volume: .55, ctx: null, voices: new Map(),
+  /** Браузери дозволяють звук лише після дотику, тож викликаємо це з кожного натискання. */
+  wake() {
+    if (!Audio || !this.on) return;
+    if (!this.ctx) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}                 // iPhone: грати й у беззвучному режимі
+      const x = this.ctx = new Audio();
+      this.zero = x.currentTime;
+      this.bus = x.createGain(); this.bus.gain.value = 0;
+      const squash = x.createWaveShaper(), trim = x.createGain(), room = x.createConvolver(), wet = x.createGain();
+      trim.gain.value = 1 / 3; wet.gain.value = .3;
+      squash.curve = Float32Array.from({length: 1025}, (_, i) => Math.tanh((i / 512 - 1) * 3));
+      room.normalize = false; room.buffer = this.hall(x);
+      this.bus.connect(trim); this.bus.connect(room); room.connect(wet); wet.connect(trim); trim.connect(squash); squash.connect(x.destination);
+      x.onstatechange = nudge;
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    this.sync();
+  },
+  hall(x) {                                              // штучна луна зали: шум, що згасає
+    const n = 2.4 * x.sampleRate | 0, out = x.createBuffer(2, n, x.sampleRate), rnd = dice(7);
+    const low = 1 - exp(-TAU * 2600 / x.sampleRate), high = 1 - exp(-TAU * 150 / x.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = out.getChannelData(ch); let a = 0, b = 0, sum = 0;
+      for (let i = 0; i < n; i++) { a += (rnd() * 2 - 1 - a) * low; b += (a - b) * high; d[i] = (a - b) * exp(-3.4 * i / x.sampleRate); sum += d[i] * d[i]; }
+      for (let i = 0, g = 1 / sqrt(sum); i < n; i++) d[i] *= g;
+    }
+    return out;
+  },
+  /** Звести голоси до того, що зараз видно на сцені. */
+  sync() {
+    const x = this.ctx;
+    if (!x) return;
+    const now = x.currentTime, wide = els.stage.clientWidth || 1, heard = new Map();
+    for (const cell of cells.values()) if (cell.on && cell.shown && cell.tree.loop) heard.set(cell.index, clamp((cell.x + cell.side / 2) / wide * 2 - 1, -1, 1) * .7);
+    for (const [i, v] of this.voices) if (!heard.has(i)) { v.gain.gain.setTargetAtTime(0, now, .12); v.src.stop(now + .9); this.voices.delete(i); }
+    for (const [i, pan] of heard) {
+      let v = this.voices.get(i);
+      if (!v) {
+        const {loop} = TREES[i], buffer = x.createBuffer(1, SIZE, RATE);
+        buffer.getChannelData(0).set(loop);
+        v = {src: x.createBufferSource(), gain: x.createGain(), pan: x.createStereoPanner ? x.createStereoPanner() : null};
+        v.src.buffer = buffer; v.src.loop = true; v.gain.gain.value = 0;
+        v.src.connect(v.gain); v.pan ? v.gain.connect(v.pan).connect(this.bus) : v.gain.connect(this.bus);
+        v.src.start(now, mod(now - this.zero, LOOP));     // усі цикли йдуть у ногу
+        v.gain.gain.setTargetAtTime(1, now, .15);
+        this.voices.set(i, v);
+      }
+      v.pan?.pan.setTargetAtTime(pan, now, .1);
+    }
+    this.bus.gain.setTargetAtTime(this.on ? this.volume * 2.6 / max(1, heard.size) ** .55 : 0, now, .1);
+  },
+  get playing() { return this.on && this.ctx?.state === 'running'; },
+  at() { return this.playing ? mod(this.ctx.currentTime - this.zero, LOOP) : clock % LOOP; },
+};
+
+// ───────────────────────────────── Сцена ────────────────────────────────────
+const els = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
+const cells = new Map();                                 // номер ялинки → її місце на сцені
+let focus = null, clock = 0, moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let budget = 9, pace = 1 / 60, calm = 0;
+
+const lit = () => [...cells.values()].filter(c => c.on).sort((p, q) => p.index - q.index);
+const ruler = canvas(1, 1).getContext('2d');
+const brief = html => html.split(BAR)[0];
+const plain = html => html.replace(/<[^>]+>/g, '').replace(/&ensp;/g, ' ');
+
+/** Скільки місця займе підпис під ялинкою завширшки side. */
+const footer = (side, shown, wide) => {
+  const longest = max(...shown.map(c => c.tree.name.length)), alone = shown.length === 1;
+  let name = min(clamp(side * .068, 14, 34), side * 1.08 / (longest * .76));
+  if (name < 12) name = 0;
+  const formula = name && side >= 150 ? clamp(side * .036, 14, 19) : 0, wave = name ? max(8, side * .055) : 0;
+  const text = alone && side >= 190 ? min(wide - 24, 500) : 0, lines = text ? ceil(shown[0].tree.about.length * 7.3 / text) : 0;
+  return {name, formula, wave, text, tall: name * 1.2 + formula * 1.4 + wave + (lines ? lines * 21 + 6 : 0)};
+};
+
+const arrange = () => {
+  const W = els.stage.clientWidth, H = els.stage.clientHeight, on = lit(), shown = focus === null ? on : on.filter(c => c.index === focus);
+  const n = shown.length, edge = 10;
+  let best = {side: 0};
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = ceil(n / cols);
+    let side = W / cols / (n === 1 ? 1.06 : 1.02), foot = footer(side, shown, W);
+    while (side > 24 && rows * (side + foot.tall) > H - edge * 2) { side -= 2; foot = footer(side, shown, W); }
+    if (side > best.side) best = {side, foot, cols, rows};
+  }
+  shown.forEach((cell, i) => {
+    const {side, foot, cols, rows} = best, high = (H - edge * 2) / rows;
+    const least = n / rows | 0, thin = rows - n % rows;  // рівні ряди, довші внизу
+    const row = i < thin * least ? i / least | 0 : thin + ((i - thin * least) / (least + 1) | 0), inRow = row < thin ? least : least + 1;
+    const col = row < thin ? i - row * least : i - thin * least - (row - thin) * (least + 1);
+    cell.side = side;
+    cell.x = W / 2 + (col - (inRow - 1) / 2) * (W / cols) - side / 2;
+    cell.y = edge + high * row + (high - side - foot.tall) / 2;
+    cell.el.style.width = side + 'px';
+    cell.el.style.transform = `translate(${cell.x}px,${cell.y}px)`;
+    cell.name.style.fontSize = foot.name + 'px'; cell.name.classList.toggle('hide', !foot.name);
+    ruler.font = '100px "STIX Two Text",Cambria,serif';
+    const room = min(W / cols, side * 1.24) - 10, fit = html => min(foot.formula, room / ruler.measureText(plain(html)).width * 100);
+    let size = fit(cell.tree.caption());
+    cell.short = size < min(foot.formula, 13);           // тісно: лишаємо саму формулу без пояснення
+    if (cell.short) size = fit(brief(cell.tree.caption()));
+    cell.formula.style.fontSize = size + 'px'; cell.formula.classList.toggle('hide', size < 11);
+    cell.text = null;
+    cell.wave.style.height = foot.wave + 'px'; cell.wave.classList.toggle('hide', !foot.wave);
+    cell.about.classList.toggle('hide', !foot.text);
+    cell.about.style.cssText = foot.text ? `width:${foot.text}px;margin-left:${(side - foot.text) / 2}px` : '';
+    const sharp = min(devicePixelRatio || 1, 2) * (cell.tree.quality ??= 1);
+    cell.px = round(clamp(side * WIDE / 400 * sharp, 48, 1080)); cell.sharp = sharp;
+    cell.dirty = true;
+  });
+  for (const cell of cells.values()) {
+    cell.shown = shown.includes(cell);
+    cell.el.classList.toggle('in', cell.shown);
+    cell.el.classList.toggle('zoom', n > 1); cell.el.classList.toggle('back', focus !== null && on.length > 1);
+    cell.el.inert = !cell.shown;
+    cell.el.setAttribute('aria-label', focus === null ? `${cell.tree.name}: наблизити` : `${cell.tree.name}: показати всі`);
+  }
+  sound.sync();
+};
+
+const make = (tag, parent, props) => { const e = Object.assign(document.createElement(tag), props); parent.append(e); return e; };
+const light = (index, on) => {
+  let cell = cells.get(index);
+  if (on && !cell?.on) {
+    cell?.el.remove();
+    const tree = TREES[index], el = Object.assign(document.createElement('button'), {type: 'button', className: 'cell'});
+    const art = make('span', el, {className: 'art'}), k = make('canvas', art, {width: 8, height: 8});
+    make('span', art, {className: 'wait', textContent: 'Рахую…'});
+    cell = {tree, index, el, k, on: true, shown: true, since: null, drawn: 0, name: make('b', el, {textContent: tree.name}), formula: make('i', el, {innerHTML: tree.caption()}),
+      wave: make('canvas', el, {className: 'wave'}), about: make('small', el, {textContent: tree.about})};
+    el.onclick = () => { if (focus !== null) focus = null; else if (lit().length > 1) focus = index; else return; arrange(); };
+    cells.set(index, cell);
+    if (focus !== null && focus !== index) focus = null;
+    arrange();                                           // спершу місце, потім поява: без польоту з кута
+    els.stage.append(el); el.offsetWidth; el.classList.remove('in'); el.offsetWidth; el.classList.add('in');
+  } else if (!on && cell?.on) {
+    cell.on = false;
+    if (focus === index) focus = null;
+    arrange();
+    setTimeout(() => { if (cells.get(index) === cell) cells.delete(index); cell.el.remove(); }, 400);
+  }
+};
+
+const paintCell = cell => {
+  const {tree, k} = cell;
+  cell.since ??= clock;
+  if (!moving && clock - cell.since < BUILD) cell.since = clock - 6;        // без руху показуємо одразу дорослу ялинку
+  const t = clock - cell.since;
+  if (k.width !== cell.px) { k.width = cell.px; k.height = round(cell.px * TALL / WIDE); }
+  render(k, tree, t, clamp(t / BUILD));
+  const text = cell.short ? brief(tree.caption()) : tree.caption();
+  if (text !== cell.text) cell.formula.innerHTML = cell.text = text;
+  cell.el.classList.add('ready');
+  cell.dirty = !tree.loop; cell.drawn = performance.now();
+  if (!tree.loop || cell.wave.classList.contains('hide')) return;
+  // «Звук фігури»: справжній фрагмент циклу, що грає в цю мить.
+  const w = cell.wave, W = round(cell.side * .62 * cell.sharp), H = max(8, round(parseFloat(w.style.height) * cell.sharp));
+  if (w.width !== W || w.height !== H) { w.width = W; w.height = H; }
+  const c = w.getContext('2d'), from = sound.at() * RATE | 0;
+  c.clearRect(0, 0, W, H); c.beginPath();
+  for (let i = 0; i < 150; i++) c.lineTo(W * i / 149, H / 2 - clamp(tree.loop[(from + i * 9) % SIZE] * 5.5 * sin(PI * i / 149) ** .7, -1, 1) * (H / 2 - 1));
+  stroke(c, css(tree.light, .9), 1.3 * cell.sharp);
+};
+
+// Небо й сніг ----------------------------------------------------------------
+const flakes = (rnd => list(170, () => [rnd(), rnd(), rnd(), rnd()]))(dice(12));
+const paintSky = () => {
+  const r = min(devicePixelRatio || 1, 2), W = els.stage.clientWidth, H = els.stage.clientHeight, rnd = dice(24);
+  for (const k of [els.sky, els.snow]) { k.width = W * r; k.height = H * r; }
+  const c = solid(els.sky); c.setTransform(r, 0, 0, r, 0, 0);
+  for (let i = 0; i < 230; i++) { const x = rnd() * W, y = rnd() * H * .8, s = rnd(); c.fillStyle = css(WHITE, .15 + .6 * s ** 3); disc(c, x, y, .5 + s ** 4); c.fill(); }
+  for (const [shift, level, tone, a] of [[0, .9, '#3A3D70', .8], [1.9, .94, '#3F4A86', .85], [4.1, .975, '#4E5C9E', .95]]) {
+    c.beginPath();
+    for (let i = 0; i <= 80; i++) { const x = i / 80; c.lineTo(x * W, H * level + H * .018 * sin(x * 5 + shift) + H * .008 * sin(x * 13 + shift * 2)); }
+    c.lineTo(W, H + 2); c.lineTo(0, H + 2);
+    c.fillStyle = linear(c, 0, H * (level - .03), 0, H * 1.04, [0, css(tone, a)], [1, blend(tone, '#1C2450', .75, a)]); c.fill();
+  }
+};
+const paintSnow = () => {
+  const k = els.snow, c = k.getContext('2d'), r = min(devicePixelRatio || 1, 2), n = min(flakes.length, k.width * k.height / r / r / 3200 | 0);
+  c.clearRect(0, 0, k.width, k.height);
+  for (let i = 0; i < n; i++) {
+    const [x, y, speed, size] = flakes[i];
+    sprite(c, glows[K_WHITE], mod(x + .02 * sin(clock * .6 + y * 9) + clock * .004, 1) * k.width, (y + clock * (.02 + .05 * speed)) % 1 * k.height, (1.6 + 3.4 * size * size) * r, .25 + .5 * size);
+  }
+  c.globalAlpha = 1;
+};
+
+// Підготовка у проміжках між кадрами: спершу ввімкнені ялинки, потім решта --------
+const todo = new Set(TREES.keys());
+let task = null;
+function* prepared(i) {
+  const steps = TREES[i].prepare();
+  if (steps) yield* steps;
+  yield;
+  TREES[i].ready = true;
+  const k = canvas(200, 209);
+  render(k, TREES[i], 6, 1, solid(k));
+  buttons[i].firstChild.src = k.toDataURL();
+}
+const work = until => {
+  do {
+    if (!task) {
+      const mute = [...cells.values()].find(c => c.on && c.tree.ready && !c.tree.loop);
+      if (!mute && !todo.size) return;
+      const i = mute ? -1 : [...todo].sort((p, q) => !!cells.get(q)?.on - !!cells.get(p)?.on || p - q)[0];
+      todo.delete(i); task = mute ? composed(mute.tree) : prepared(i);
+    }
+    if (task.next().done) task = null;
+  } while (performance.now() < until);
+};
+
+let before = performance.now();
+const frame = now => {
+  requestAnimationFrame(frame);
+  const dt = clamp((now - before) / 1000, 0, .1); before = now;
+  if (moving) { clock += dt; paintSnow(); }
+  // Повільний телефон: малюємо менше ялинок за кадр, а якщо й цього замало — трохи грубіше.
+  pace = mix(pace, dt, .05);
+  budget = clamp(budget * (dt > .024 ? .94 : 1.02), 2, 10);
+  calm = todo.size || task || !moving ? 0 : calm + 1;
+  if (calm > 45) {
+    calm = 0;
+    const heavy = pace > .028 ? [...cells.values()].filter(c => c.shown && c.tree.quality > .6) : [];
+    for (const cell of heavy) cell.tree.quality -= .15;
+    if (heavy.length) arrange();
+  }
+  const start = performance.now(), queue = [...cells.values()].filter(c => c.tree.ready && (c.shown || !c.on) && (moving || c.dirty)).sort((p, q) => p.drawn - q.drawn);
+  for (const cell of queue) { paintCell(cell); if (performance.now() - start > budget) break; }
+  if (todo.size || task || queue.some(c => !c.tree.loop)) work(max(performance.now() + 3, start + 11));
+};
+
+// ───────────────────────────────── Кнопки ───────────────────────────────────
+const buttons = TREES.map((tree, i) => {
+  const button = make('button', els.trees, {type: 'button', className: 'tree', title: tree.about, ariaLabel: `Ялинка «${tree.name}»`});
+  make('img', button, {alt: '', draggable: false});
+  make('span', button, {textContent: tree.name.split(' ')[0]}).style.fontSize = tree.name.length > 10 ? '12.5px' : '';
+  button.onclick = () => { light(i, !cells.get(i)?.on); refresh(); };
+  return button;
+});
+const nudge = () => {
+  const n = lit().length, mute = Audio && sound.on && !sound.playing && n;
+  els.status.textContent = `Увімкнено: ${n} з ${TREES.length}${mute ? '. Торкніться, щоб заграло' : ''}`;
+};
+const refresh = () => {
+  const n = lit().length;
+  buttons.forEach((button, i) => button.setAttribute('aria-pressed', !!cells.get(i)?.on));
+  els.allOn.disabled = n === TREES.length; els.allOff.disabled = !n;
+  els.hello.hidden = n > 0;
+  els.sound.setAttribute('aria-pressed', sound.on); els.motion.setAttribute('aria-pressed', moving);
+  nudge();
+  try { localStorage.setItem('yalynky', JSON.stringify({lit: lit().map(c => c.index), sound: sound.on, volume: sound.volume})); } catch {}
+};
+const all = on => { TREES.forEach((_, i) => light(i, on)); refresh(); };
+els.allOn.onclick = () => all(true);
+els.allOff.onclick = () => all(false);
+els.sound.onclick = () => { sound.on = !sound.on; sound.on ? sound.wake() : sound.sync(); refresh(); };
+els.volume.oninput = () => { sound.volume = els.volume.value / 100; sound.sync(); };
+els.volume.onchange = refresh;
+els.motion.onclick = () => { moving = !moving; refresh(); };
+els.full.hidden = !document.fullscreenEnabled;
+els.full.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : els.stage.requestFullscreen()).catch(() => {}); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && focus !== null) { focus = null; arrange(); } });
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => sound.wake(), {capture: true, passive: true});
+document.addEventListener('visibilitychange', () => { if (document.hidden) sound.ctx?.suspend(); else if (sound.ctx && sound.on) sound.ctx.resume().catch(() => {}); });
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('yalynky')) || {}; } catch {}
+sound.on = saved.sound !== false; sound.volume = clamp(+(saved.volume ?? .55) || 0); els.volume.value = sound.volume * 100;
+new ResizeObserver(() => { paintSky(); paintSnow(); arrange(); }).observe(els.stage);
+document.fonts?.ready.then(arrange);
+for (const i of Array.isArray(saved.lit) ? saved.lit : [TREES.length - 1]) if (TREES[i]) light(i, true);
+refresh();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
